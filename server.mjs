@@ -76,7 +76,18 @@ async function versionOverview() {
 
 const json = (res, status, body, headers={}) => { res.writeHead(status, {'content-type':'application/json; charset=utf-8','cache-control':'no-store',...headers}); res.end(JSON.stringify(body)); };
 async function readBody(req) { let raw=''; for await (const c of req) { raw+=c; if(raw.length>32768) throw Error('Request too large'); } return raw?JSON.parse(raw):{}; }
-const get = (url, options={}) => fetch(url,{...options,signal:AbortSignal.timeout(15000)});
+async function get(url, options={}) {
+ const started=Date.now(),method=String(options.method||'GET').toUpperCase();
+ try {
+  const response=await fetch(url,{...options,signal:AbortSignal.timeout(15000)});
+  const elapsed=Date.now()-started;
+  if(elapsed>=1000)console.warn('[upstream] '+method+' '+new URL(url).pathname+' -> HTTP '+response.status+' in '+elapsed+'ms');
+  return response;
+ } catch(error) {
+  console.error('[upstream] '+method+' '+new URL(url).pathname+' failed after '+(Date.now()-started)+'ms: '+error.name+' '+error.message);
+  throw error;
+ }
+}
 function cookieValue(req,name) {
  const raw=req.headers.cookie||'';
  for(const part of raw.split(';')) { const i=part.indexOf('='); if(i>0&&part.slice(0,i).trim()===name)return decodeURIComponent(part.slice(i+1).trim()); }

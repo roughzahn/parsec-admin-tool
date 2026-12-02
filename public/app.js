@@ -116,22 +116,40 @@ let refreshInFlight=false;
 async function refresh(){
  if(refreshInFlight)return;
  refreshInFlight=true;
- try{
-  const [o,h,p,a,v]=await Promise.all([
-   fetch('api/overview').then(r=>{if(r.status===401){showLogin();throw Error('Anmeldung erforderlich');}if(!r.ok)throw Error('Gateway '+r.status);return r.json()}),
-   fetch('api/health').then(r=>r.json()),
-   fetch('api/gpu-worker-registrations').then(r=>r.ok?r.json():[]),
-   fetch('api/active-streams').then(r=>{if(!r.ok)throw Error('Aktive Streams '+r.status);return r.json()}),
-   fetch('api/versions').then(r=>{if(!r.ok)throw Error('Versionen '+r.status);return r.json()})
-  ]);
-  render(o);renderPerformanceMonitoring(o.performanceMonitoring);renderVersions(v);renderPairing(Array.isArray(p)?p:[]);renderActiveStreams(Array.isArray(a)?a:[]);
-  const ok=h.gateway?.reachable&&h.search?.reachable;
-  $('systemDot').style.background=ok?'var(--green)':'var(--red)';
-  $('systemStatus').textContent=ok?'Gateway & Search bereit':'Service pr\u00fcfen';
- }catch(e){
+ const errors=[];
+ const load=async(label,url,renderData)=>{
+  const started=Date.now();
+  try{
+   const response=await fetch(url);
+   if(response.status===401){showLogin();throw Error('Anmeldung erforderlich');}
+   if(!response.ok)throw Error('HTTP '+response.status);
+   const data=await response.json();
+   renderData(data);
+   const elapsed=Date.now()-started;
+   if(elapsed>=1000)console.warn('[dashboard] '+label+' geladen in '+elapsed+'ms');
+  }catch(error){
+   errors.push(label+': '+error.message);
+   console.warn('[dashboard] '+label+' konnte nicht geladen werden:',error);
+  }
+ };
+ const tasks=[
+  load('Übersicht','api/overview',data=>{render(data);renderPerformanceMonitoring(data.performanceMonitoring);$('updated').textContent='Aktualisiert '+date(data.generatedAt);}),
+  load('Systemstatus','api/health',data=>{
+   const ok=data.gateway?.reachable&&data.search?.reachable;
+   $('systemDot').style.background=ok?'var(--green)':'var(--red)';
+   $('systemStatus').textContent=ok?'Gateway & Search bereit':'Service prüfen';
+  }),
+  load('GPU-Freigaben','api/gpu-worker-registrations',data=>renderPairing(Array.isArray(data)?data:[])),
+  load('Audio-Streams','api/active-streams',data=>renderActiveStreams(Array.isArray(data)?data:[])),
+  load('Versionen','api/versions',data=>renderVersions(data))
+ ];
+ await Promise.allSettled(tasks);
+ if(errors.length){
+  $('systemStatus').textContent='Teilweise geladen ('+errors.length+')';
   $('systemDot').style.background='var(--red)';
-  $('systemStatus').textContent='Verbindung gest\u00f6rt';
-  $('updated').textContent=e.message; } finally{refreshInFlight=false;}
+  console.warn('[dashboard] Unvollständige Aktualisierung:',errors.join('; '));
+ }
+ refreshInFlight=false;
 }
 $('gpuPairing').addEventListener('click',async e=>{
  const b=e.target.closest('button[data-pairing-action]');if(!b)return;
