@@ -64,3 +64,5 @@
 .stream-history-panel[open]>summary{border-bottom:1px solid var(--line)}
 .stream-history-panel .table-wrap{padding:0 21px 21px}
 .stream-history-panel>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:15px}
+
+.result-info{min-width:0;flex:1}.result-info>b{display:block;overflow-wrap:anywhere}.result-info small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.result-info .result-id{opacity:.65;font-size:10px}.result button{flex-shrink:0}
