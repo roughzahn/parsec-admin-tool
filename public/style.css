@@ -55,3 +55,12 @@
 .stream-history-status{display:inline-block;border-radius:20px;padding:3px 8px;font-size:11px}
 .stream-history-status.active{background:rgba(85,214,160,.12);color:var(--green)}
 .stream-history-status.ended{background:rgba(148,163,184,.12);color:var(--muted)}
+
+.stream-history-panel{padding:0;overflow:hidden}
+.stream-history-panel>summary{list-style:none;cursor:pointer;padding:20px 21px;margin:0}
+.stream-history-panel>summary::-webkit-details-marker{display:none}
+.stream-history-panel>summary::after{content:"+";color:var(--accent);font-size:22px;line-height:1;flex-shrink:0}
+.stream-history-panel[open]>summary::after{content:"−"}
+.stream-history-panel[open]>summary{border-bottom:1px solid var(--line)}
+.stream-history-panel .table-wrap{padding:0 21px 21px}
+.stream-history-panel>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:15px}
