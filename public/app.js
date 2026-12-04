@@ -93,7 +93,16 @@ function updateCooldownCountdowns(){const now=Date.now();document.querySelectorA
 setInterval(updateCooldownCountdowns,1000);
 
 function renderActiveStreams(items){$('activeStreamCount').textContent=items.length+' Streams';$('activeStreams').innerHTML=items.map(s=>'<tr><td>'+esc(s.host||'unbekannt')+'</td><td>'+esc(s.title||'Unbekannter Titel')+'</td><td>'+esc(s.artist||'—')+'</td><td>'+date(s.startedAt)+'</td><td class="stream-duration" data-started-at="'+esc(s.startedAt)+'">—</td></tr>').join('')||'<tr><td colspan="5" class="empty">Aktuell werden keine Audiodaten übertragen.</td></tr>';updateActiveStreamDurations();}
-function updateActiveStreamDurations(){const now=Date.now();document.querySelectorAll('.stream-duration').forEach(el=>{const started=Date.parse(el.dataset.startedAt);el.textContent=Number.isFinite(started)?formatDuration((now-started)/1000):'—';});}
+function renderStreamHistory(items){
+ const rows=items||[];
+ $('streamHistoryCount').textContent=rows.length+' Einträge';
+ $('streamHistory').innerHTML=rows.map(item=>{
+  const started=Date.parse(item.startedAt),ended=item.endedAt?Date.parse(item.endedAt):Date.now();
+  const duration=Number.isFinite(started)&&Number.isFinite(ended)?formatDuration((ended-started)/1000):'—';
+  const active=!!item.active;
+  return '<tr class="stream-history-row '+(active?'active':'ended')+'"><td>'+esc(item.host||'unbekannt')+'</td><td>'+esc(item.title||'Unbekannter Titel')+'</td><td>'+esc(item.artist||'—')+'</td><td>'+date(item.startedAt)+'</td><td>'+duration+'</td><td><span class="stream-history-status '+(active?'active':'ended')+'">'+(active?'Aktiv':'Beendet')+'</span></td></tr>';
+ }).join('')||'<tr><td colspan="6" class="empty">In den letzten sieben Tagen wurden keine Wiedergaben erfasst.</td></tr>';
+}function updateActiveStreamDurations(){const now=Date.now();document.querySelectorAll('.stream-duration').forEach(el=>{const started=Date.parse(el.dataset.startedAt);el.textContent=Number.isFinite(started)?formatDuration((now-started)/1000):'—';});}
 setInterval(updateActiveStreamDurations,1000);
 
 function renderPairing(items){
@@ -141,6 +150,7 @@ async function refresh(){
   }),
   load('GPU-Freigaben','api/gpu-worker-registrations',data=>renderPairing(Array.isArray(data)?data:[])),
   load('Audio-Streams','api/active-streams',data=>renderActiveStreams(Array.isArray(data)?data:[])),
+  load('Audio-Verlauf','api/stream-history',data=>renderStreamHistory(Array.isArray(data)?data:[])),
   load('Versionen','api/versions',data=>renderVersions(data))
  ];
  await Promise.allSettled(tasks);

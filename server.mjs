@@ -170,6 +170,11 @@ async function handle(req,res) {
   const r=await get(`${gateway}/internal/v1/admin/active-streams`,{headers:{authorization:`Bearer ${token}`}});
   return json(res,r.status,await r.json().catch(()=>({error:'Invalid Gateway response'})));
  }
+ if(req.method==='GET'&&url.pathname==='/api/stream-history') {
+  if(!token)return json(res,503,{error:'Admin credential is not configured'});
+  const r=await get(gateway+'/internal/v1/admin/stream-history?limit=200',{headers:{authorization:'Bearer '+token}});
+  return json(res,r.status,await r.json().catch(()=>({error:'Invalid Gateway response'})));
+ }
  if(req.method==='GET'&&url.pathname==='/api/gpu-worker-registrations') {
   if(!token)return json(res,503,{error:'Admin credential is not configured'});
   const r=await get(`${gateway}/internal/v1/admin/gpu-worker-registrations`,{headers:{authorization:`Bearer ${token}`}});
