@@ -175,6 +175,34 @@ async function handle(req,res) {
   const r=await get(gateway+'/internal/v1/admin/stream-history?limit=200',{headers:{authorization:'Bearer '+token}});
   return json(res,r.status,await r.json().catch(()=>({error:'Invalid Gateway response'})));
  }
+ if(req.method==='GET'&&url.pathname==='/api/alexa-commands') {
+  if(!token)return json(res,503,{error:'Admin credential is not configured'});
+  const r=await get(`${gateway}/internal/v1/admin/alexa-commands`,{headers:{authorization:`Bearer ${token}`}});
+  return json(res,r.status,await r.json().catch(()=>({error:'Invalid Gateway response'})));
+ }
+ if(req.method==='POST'&&url.pathname==='/api/alexa-commands/file-logging') {
+  if(!token)return json(res,503,{error:'Admin credential is not configured'});
+  const payload=await readBody(req);
+  const r=await get(`${gateway}/internal/v1/admin/alexa-commands/file-logging`,{
+   method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},
+   body:JSON.stringify({enabled:payload.enabled===true})
+  });
+  return json(res,r.status,await r.json().catch(()=>({error:'Invalid Gateway response'})));
+ }
+ if(req.method==='GET'&&url.pathname==='/api/alexa-commands/log') {
+  if(!token)return json(res,503,{error:'Admin credential is not configured'});
+  const r=await get(`${gateway}/internal/v1/admin/alexa-commands/log`,{headers:{authorization:`Bearer ${token}`}});
+  if(!r.ok)return json(res,r.status,await r.json().catch(()=>({error:'Diagnoselog nicht verfügbar'})));
+  const content=Buffer.from(await r.arrayBuffer());
+  res.writeHead(200,{
+   'content-type':r.headers.get('content-type')||'application/x-ndjson',
+   'content-disposition':r.headers.get('content-disposition')||'attachment; filename="parsec-alexa-commands.jsonl"',
+   'content-length':content.length,
+   'cache-control':'no-store'
+  });
+  res.end(content);
+  return;
+ }
  if(req.method==='GET'&&url.pathname==='/api/gpu-worker-registrations') {
   if(!token)return json(res,503,{error:'Admin credential is not configured'});
   const r=await get(`${gateway}/internal/v1/admin/gpu-worker-registrations`,{headers:{authorization:`Bearer ${token}`}});

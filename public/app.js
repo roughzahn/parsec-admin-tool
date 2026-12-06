@@ -121,6 +121,57 @@ function renderVersions(data){
   return '<tr><td><b>'+esc(p.name)+'</b><small class="version-repo">'+esc(p.repository)+'</small></td><td>'+installed+'</td><td>'+release+note+(p.releaseStale?' · Cache':'')+'</td><td>'+status+'</td></tr>';
  }).join('')||'<tr><td colspan="4">Keine Projekte konfiguriert.</td></tr>';
 }
+let alexaCommands=[];
+function renderAlexaCommands(data){
+ alexaCommands=Array.isArray(data.items)?data.items:[];
+ $('alexaCommandCount').textContent=alexaCommands.length+' Befehle';
+ const toggle=$('alexaFileLogging');
+ if(document.activeElement!==toggle)toggle.checked=!!data.fileLoggingEnabled;
+ $('downloadAlexaLog').disabled=!data.logFileAvailable;
+ $('alexaCommands').innerHTML=alexaCommands.map((item,index)=>{
+  const hits=Number(item.search?.resultCount??item.search?.results?.length??0);
+  const recognized=item.recognizedText||item.effectiveQuery||'—';
+  return '<tr class="alexa-command-row" data-command-index="'+index+'" tabindex="0" role="button"><td>'+date(item.timestamp)+'</td><td>'+esc(item.intentName||item.requestType||'—')+'</td><td>'+esc(recognized)+'</td><td><span class="state '+(item.outcome==='ERROR'?'dead':item.outcome==='PLAYBACK_STARTED'?'completed':'queued')+'">'+esc(item.outcome||'HANDLED')+'</span></td><td>'+n(hits)+'</td></tr>';
+ }).join('')||'<tr><td colspan="5" class="empty">Noch keine Alexa-Befehle erfasst. Sprich einen Befehl zu deinem Echo.</td></tr>';
+}
+function openAlexaCommand(index){
+ const item=alexaCommands[index];if(!item)return;
+ const search=item.search||{},results=Array.isArray(search.results)?search.results:[];
+ $('alexaCommandTitle').textContent=item.intentName||item.requestType||'Alexa-Befehl';
+ $('alexaCommandSummary').textContent=date(item.timestamp)+' · '+(item.outcome||'HANDLED');
+ const meta=[
+  ['Erkannter Slot-Text',item.recognizedText||'—'],
+  ['Tatsächliche Parsec-Suchanfrage',item.effectiveQuery||search.query||'—'],
+  ['Antwort von Parsec',item.responseSpeech||'—'],
+  ['Antworttyp',Array.isArray(item.responseDirectives)?item.responseDirectives.join(', '):'—'],
+  ['Suchdauer',search.seconds!=null?Number(search.seconds).toFixed(3)+' s':'—'],
+  ['Ergebnis',item.error||item.outcome||'—']
+ ];
+ $('alexaCommandMeta').innerHTML=meta.map(([label,value])=>'<div><small>'+esc(label)+'</small><b>'+esc(value)+'</b></div>').join('');
+ $('alexaCommandSlots').textContent=JSON.stringify(item.slots||{},null,2);
+ $('alexaCommandResults').innerHTML=results.map(result=>'<tr><td>'+n(result.rank)+'</td><td><b>'+esc(result.title||result.trackId||'Unbekannter Titel')+'</b><small class="alexa-artist">'+esc(result.artist||'—')+'</small></td><td>'+Number(result.score||0).toFixed(3)+'</td><td>−'+Number(result.penalty||0).toFixed(3)+'</td><td>'+Number(result.effectiveScore??result.score??0).toFixed(3)+'</td><td>'+date(result.lastPlayedAt)+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">Für diesen Befehl wurden keine Suchtreffer erfasst.</td></tr>';
+ $('alexaCommandDialog').showModal();
+}
+$('alexaCommands').addEventListener('click',event=>{
+ const row=event.target.closest('tr[data-command-index]');if(row)openAlexaCommand(Number(row.dataset.commandIndex));
+});
+$('alexaCommands').addEventListener('keydown',event=>{
+ if(event.key!=='Enter'&&event.key!==' ')return;
+ const row=event.target.closest('tr[data-command-index]');if(row){event.preventDefault();openAlexaCommand(Number(row.dataset.commandIndex));}
+});
+$('closeAlexaCommand').addEventListener('click',()=>$('alexaCommandDialog').close());
+$('alexaCommandDialog').addEventListener('click',event=>{if(event.target===$('alexaCommandDialog'))$('alexaCommandDialog').close();});
+$('alexaFileLogging').addEventListener('change',async event=>{
+ const checkbox=event.target;checkbox.disabled=true;
+ try{
+  const response=await fetch('api/alexa-commands/file-logging',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({enabled:checkbox.checked})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(data.error||'HTTP '+response.status);
+  checkbox.checked=!!data.fileLoggingEnabled;
+ }catch(error){checkbox.checked=!checkbox.checked;alert('Datei-Protokollierung konnte nicht geändert werden: '+error.message);}
+ finally{checkbox.disabled=false;}
+});
+$('downloadAlexaLog').addEventListener('click',()=>{window.location.href='api/alexa-commands/log';});
 let refreshInFlight=false;
 async function refresh(){
  if(refreshInFlight)return;
@@ -151,6 +202,7 @@ async function refresh(){
   load('GPU-Freigaben','api/gpu-worker-registrations',data=>renderPairing(Array.isArray(data)?data:[])),
   load('Audio-Streams','api/active-streams',data=>renderActiveStreams(Array.isArray(data)?data:[])),
   load('Audio-Verlauf','api/stream-history',data=>renderStreamHistory(Array.isArray(data)?data:[])),
+  load('Alexa-Sprachbefehle','api/alexa-commands',data=>renderAlexaCommands(data)),
   load('Versionen','api/versions',data=>renderVersions(data))
  ];
  await Promise.allSettled(tasks);
