@@ -87,6 +87,9 @@ $('selectAllFailedJobs').addEventListener('change',event=>{
  updateRescanButton();
 });
 $('failedJobsDialog').addEventListener('click',event=>{if(event.target===$('failedJobsDialog'))$('failedJobsDialog').close();});
+$('openStreamHistory').addEventListener('click',()=>$('streamHistoryDialog').showModal());
+$('closeStreamHistory').addEventListener('click',()=>$('streamHistoryDialog').close());
+$('streamHistoryDialog').addEventListener('click',event=>{if(event.target===$('streamHistoryDialog'))$('streamHistoryDialog').close();});
 function formatDuration(seconds){const value=Math.max(0,Math.floor(seconds)),minutes=Math.floor(value/60),rest=value%60;return minutes+'m '+String(rest).padStart(2,'0')+'s';}
 
 function updateCooldownCountdowns(){const now=Date.now();document.querySelectorAll('.cooldown-countdown').forEach(el=>{const started=Date.parse(el.dataset.startedAt),until=Date.parse(el.dataset.until);if(!Number.isFinite(started)||!Number.isFinite(until)){el.textContent='Cooldown-Zeit nicht verf\u00fcgbar';return;}const elapsed=Math.max(0,Math.floor((now-started)/1000)),remaining=Math.max(0,Math.ceil((until-now)/1000));el.textContent=remaining>0?'Pausiert seit '+formatDuration(elapsed)+' \u00b7 N\u00e4chster Batch in '+formatDuration(remaining):'Pausiert seit '+formatDuration(elapsed)+' \u00b7 Cooldown abgelaufen, Statusupdate ausstehend';});}
