@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { summarizeIntentShadow } from '../public/intent-shadow.mjs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { summarizeIntentShadow } = require('../public/intent-shadow.js');
 
 test('summarizes a successful intent classification', () => {
   assert.deepEqual(summarizeIntentShadow({
