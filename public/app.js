@@ -137,7 +137,7 @@ function renderAlexaCommands(data){
   const shadow=window.ParsecIntentShadow.summarizeIntentShadow(item.intentShadow);
   const shadowText=shadow.status==='NOT_RUN'?'—':shadow.intent+' · '+(shadow.confidence===null?'?':Math.round(shadow.confidence*100)+'%');
   return '<tr class="alexa-command-row" data-command-index="'+index+'" tabindex="0" role="button"><td>'+date(item.timestamp)+'</td><td>'+esc(item.intentName||item.requestType||'—')+'</td><td>'+esc(recognized)+'</td><td><span class="state '+(item.outcome==='ERROR'?'dead':item.outcome==='PLAYBACK_STARTED'?'completed':'queued')+'">'+esc(item.outcome||'HANDLED')+'</span></td><td>'+n(hits)+'</td><td><span class="intent-shadow-state '+shadow.status.toLowerCase()+'">'+esc(shadowText)+'</span></td></tr>';
- }).join('')||'<tr><td colspan="5" class="empty">Noch keine Alexa-Befehle erfasst. Sprich einen Befehl zu deinem Echo.</td></tr>';
+ }).join('')||'<tr><td colspan="6" class="empty">Noch keine Alexa-Befehle erfasst. Sprich einen Befehl zu deinem Echo.</td></tr>';
 }
 function openAlexaCommand(index){
  const item=alexaCommands[index];if(!item)return;
@@ -150,6 +150,10 @@ function openAlexaCommand(index){
   ['Antwort von Parsec',item.responseSpeech||'—'],
   ['Antworttyp',Array.isArray(item.responseDirectives)?item.responseDirectives.join(', '):'—'],
   ['Suchdauer',search.seconds!=null?Number(search.seconds).toFixed(3)+' s':'—'],
+  ['LLM-Shadow-Status',window.ParsecIntentShadow.summarizeIntentShadow(item.intentShadow).label],
+  ['Erkannter LLM-Intent',window.ParsecIntentShadow.summarizeIntentShadow(item.intentShadow).intent],
+  ['LLM-Confidence',window.ParsecIntentShadow.summarizeIntentShadow(item.intentShadow).confidence===null?'—':Math.round(window.ParsecIntentShadow.summarizeIntentShadow(item.intentShadow).confidence*100)+' %'],
+  ['Rückfrage erforderlich',window.ParsecIntentShadow.summarizeIntentShadow(item.intentShadow).requiresClarification?'Ja':'Nein'],
   ['Ergebnis',item.error||item.outcome||'—']
  ];
  $('alexaCommandMeta').innerHTML=meta.map(([label,value])=>'<div><small>'+esc(label)+'</small><b>'+esc(value)+'</b></div>').join('');
