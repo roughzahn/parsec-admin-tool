@@ -29,6 +29,24 @@ A standalone, optional Docker service for human-facing operations visibility and
 - Optional UI password protection is controlled by PARSEC_ADMIN_PASSWORD. When empty, local development has no login prompt. When non-empty, all Admin API routes require a 12-hour HttpOnly/SameSite session cookie; production also forces the Secure cookie attribute. Login attempts are rate-limited. The health probe uses a separate /healthz endpoint.
 - Containers use `Europe/Berlin`.
 
+## Configuration and secrets
+
+The Admin Tool does not own a production deployment or a separate GitHub `prod` Environment. The Gateway repository is the single production deployment authority: its checked-in Compose file supplies non-secret settings and injects the two Admin credentials from the Gateway-generated `/opt/parsec/.env`.
+
+| Variable | Classification | Production source | Local behavior |
+|---|---|---|---|
+| `PARSEC_ADMIN_INTERNAL_TOKEN` | Secret; required for internal Admin API calls | Gateway `prod` Environment Secret, written to the Gateway `.env` | Use a separate dummy test token in the ignored local E2E `.env` |
+| `PARSEC_ADMIN_PASSWORD` | Secret; required in production, optional for local development | Gateway `prod` Environment Secret, written to the Gateway `.env` | Leave empty to disable the login prompt |
+| `PARSEC_GATEWAY_BASE_URL` | Non-secret | Gateway Compose | Defaults to `http://gateway:8080` |
+| `PARSEC_SEARCH_BASE_URL` | Non-secret | Gateway Compose | Defaults to `http://search:8000` |
+| `PARSEC_ADMIN_COOKIE_SECURE` | Non-secret security setting | Gateway Compose sets `true` | Tests may set `true` to verify Secure cookies |
+| `PARSEC_ADMIN_PORT` | Non-secret runtime setting | Container default `3000` | Defaults to `3000` |
+| `PARSEC_ADMIN_VERSION` | Non-secret build metadata | Docker build argument | Defaults to `dev` |
+
+No production credential belongs in this repository, its example files, or a local development configuration. The local E2E `.env` is ignored by Git and must contain only local test credentials. CI uses disposable test values.
+
+The release workflow only publishes the container image; it does not deploy production. Do not create a repository-level deployment secret set or a separate `prod` Environment here.
+
 ## Run locally
 
 From `C:\parsec\e2e`, with the E2E stack running:
