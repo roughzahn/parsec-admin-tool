@@ -151,6 +151,7 @@ function openAlexaCommand(index){
   ['Antworttyp',Array.isArray(item.responseDirectives)?item.responseDirectives.join(', '):'—'],
   ['Suchdauer',search.seconds!=null?Number(search.seconds).toFixed(3)+' s':'—'],
   ['Groq-Status',window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).label],
+  ['Groq-Fehler',item.groqError?((item.groqError.status?'HTTP '+item.groqError.status+': ':'')+(item.groqError.message||'Unbekannter Fehler')+' ('+(item.groqError.context||'')+')'):'-'],
   ['Erkannter Groq-Intent',window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).intent],
   ['Groq-Confidence',window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).confidence===null?'?':Math.round(window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).confidence*100)+' %'],
   ['Englische CLAP-Suchanfrage',window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).clapQuery||'—'],
