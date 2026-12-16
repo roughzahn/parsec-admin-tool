@@ -136,8 +136,8 @@ function renderAlexaCommands(data){
   const recognized=item.recognizedText||item.effectiveQuery||'—';
   const shadow=window.ParsecIntentShadow.summarizeIntentShadow(item.intentShadow);
   const shadowText=shadow.status==='NOT_RUN'?'—':shadow.intent+' · '+(shadow.confidence===null?'?':Math.round(shadow.confidence*100)+'%');
-  return '<tr class="alexa-command-row" data-command-index="'+index+'" tabindex="0" role="button"><td>'+date(item.timestamp)+'</td><td>'+esc(item.intentName||item.requestType||'—')+'</td><td>'+esc(recognized)+'</td><td><span class="state '+(item.outcome==='ERROR'?'dead':item.outcome==='PLAYBACK_STARTED'?'completed':'queued')+'">'+esc(item.outcome||'HANDLED')+'</span></td><td>'+n(hits)+'</td><td><span class="intent-shadow-state '+shadow.status.toLowerCase()+'">'+esc(shadowText)+'</span></td></tr>';
- }).join('')||'<tr><td colspan="6" class="empty">Noch keine Alexa-Befehle erfasst. Sprich einen Befehl zu deinem Echo.</td></tr>';
+  return '<tr class="alexa-command-row" data-command-index="'+index+'" tabindex="0" role="button"><td>'+date(item.timestamp)+'</td><td>'+esc(item.groqInput?.utterance||'—')+'</td><td>'+esc(item.intentName||item.requestType||'—')+'</td><td>'+esc(recognized)+'</td><td><span class="state '+(item.outcome==='ERROR'?'dead':item.outcome==='PLAYBACK_STARTED'?'completed':'queued')+'">'+esc(item.outcome||'HANDLED')+'</span></td><td>'+n(hits)+'</td><td><span class="intent-shadow-state '+shadow.status.toLowerCase()+'">'+esc(shadowText)+'</span></td></tr>';
+ }).join('')||'<tr><td colspan="7" class="empty">Noch keine Alexa-Befehle erfasst. Sprich einen Befehl zu deinem Echo.</td></tr>';
 }
 function openAlexaCommand(index){
  const item=alexaCommands[index];if(!item)return;
@@ -157,6 +157,7 @@ function openAlexaCommand(index){
   ['Ergebnis',item.error||item.outcome||'—']
  ];
  $('alexaCommandMeta').innerHTML=meta.map(([label,value])=>'<div><small>'+esc(label)+'</small><b>'+esc(value)+'</b></div>').join('');
+ $('alexaCommandGroqInput').textContent=JSON.stringify(item.groqInput||{},null,2);
  $('alexaCommandSlots').textContent=JSON.stringify(item.slots||{},null,2);
  $('alexaCommandResults').innerHTML=results.map(result=>'<tr><td>'+n(result.rank)+'</td><td><b>'+esc(result.title||result.trackId||'Unbekannter Titel')+'</b><small class="alexa-artist">'+esc(result.artist||'—')+'</small></td><td>'+Number(result.score||0).toFixed(3)+'</td><td>−'+Number(result.penalty||0).toFixed(3)+'</td><td>'+Number(result.effectiveScore??result.score??0).toFixed(3)+'</td><td>'+date(result.lastPlayedAt)+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">Für diesen Befehl wurden keine Suchtreffer erfasst.</td></tr>';
  $('alexaCommandDialog').showModal();
