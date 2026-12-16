@@ -24,5 +24,17 @@
       label: labels[status]
     };
   }
-  return { summarizeIntentShadow };
+  function summarizeIntentResult(result) {
+    if (!result || typeof result !== 'object') return summarizeIntentShadow(null);
+    const status = result.status === 'ACCEPTED' ? 'CLASSIFIED'
+      : result.status === 'CLARIFICATION' ? 'CLARIFICATION'
+      : result.status === 'UNAVAILABLE' ? 'UNAVAILABLE' : result.status;
+    return summarizeIntentShadow({
+      status,
+      intent: result.intent,
+      confidence: result.confidence,
+      requiresClarification: result.status === 'CLARIFICATION'
+    });
+  }
+  return { summarizeIntentShadow, summarizeIntentResult };
 });
