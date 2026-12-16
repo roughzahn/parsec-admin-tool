@@ -153,6 +153,7 @@ function openAlexaCommand(index){
   ['Groq-Status',window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).label],
   ['Erkannter Groq-Intent',window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).intent],
   ['Groq-Confidence',window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).confidence===null?'?':Math.round(window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).confidence*100)+' %'],
+  ['Englische CLAP-Suchanfrage',window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).clapQuery||'—'],
   ['R?ckfrage erforderlich',window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).requiresClarification?'Ja':'Nein'],
   ['Ergebnis',item.error||item.outcome||'—']
  ];

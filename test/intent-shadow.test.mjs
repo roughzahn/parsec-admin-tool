@@ -56,10 +56,12 @@ test('clamps invalid confidence and rejects unknown statuses', () => {
 
 test('summarizes the active Groq execution result', () => {
   assert.deepEqual(summarizeIntentResult({
-    status: 'ACCEPTED', intent: 'SEARCH_AND_PLAY', confidence: 0.88
+    status: 'ACCEPTED', intent: 'SEARCH_AND_PLAY', confidence: 0.88,
+    clapQuery: 'relaxing instrumental jazz music'
   }), {
     status: 'CLASSIFIED', intent: 'SEARCH_AND_PLAY', confidence: 0.88,
-    requiresClarification: false, label: 'Klassifiziert'
+    requiresClarification: false, label: 'Klassifiziert',
+    clapQuery: 'relaxing instrumental jazz music'
   });
 });
 
@@ -67,4 +69,5 @@ test('summarizes Groq clarification results', () => {
   assert.equal(summarizeIntentResult({
     status: 'CLARIFICATION', intent: 'UNKNOWN', confidence: 0.42
   }).label, 'R\u00fcckfrage n\u00f6tig');
+  assert.equal(summarizeIntentResult({ status: 'ACCEPTED', clapQuery: '  dark electronic music  ' }).clapQuery, 'dark electronic music');
 });

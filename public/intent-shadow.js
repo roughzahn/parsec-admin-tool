@@ -29,12 +29,16 @@
     const status = result.status === 'ACCEPTED' ? 'CLASSIFIED'
       : result.status === 'CLARIFICATION' ? 'CLARIFICATION'
       : result.status === 'UNAVAILABLE' ? 'UNAVAILABLE' : result.status;
-    return summarizeIntentShadow({
-      status,
-      intent: result.intent,
-      confidence: result.confidence,
-      requiresClarification: result.status === 'CLARIFICATION'
-    });
+    return {
+      ...summarizeIntentShadow({
+        status,
+        intent: result.intent,
+        confidence: result.confidence,
+        requiresClarification: result.status === 'CLARIFICATION'
+      }),
+      clapQuery: typeof result.clapQuery === 'string' && result.clapQuery.trim()
+        ? result.clapQuery.trim() : null
+    };
   }
   return { summarizeIntentShadow, summarizeIntentResult };
 });
