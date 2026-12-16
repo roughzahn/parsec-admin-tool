@@ -136,7 +136,10 @@ function renderAlexaCommands(data){
   const recognized=item.recognizedText||item.effectiveQuery||'—';
   const shadow=window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow);
   const shadowText=shadow.status==='NOT_RUN'?'—':shadow.intent+' · '+(shadow.confidence===null?'?':Math.round(shadow.confidence*100)+'%');
-  return '<tr class="alexa-command-row" data-command-index="'+index+'" tabindex="0" role="button"><td>'+date(item.timestamp)+'</td><td>'+esc(item.groqInput?.utterance||'—')+'</td><td>'+esc(item.intentName||item.requestType||'—')+'</td><td>'+esc(recognized)+'</td><td><span class="state '+(item.outcome==='ERROR'?'dead':item.outcome==='PLAYBACK_STARTED'?'completed':'queued')+'">'+esc(item.outcome||'HANDLED')+'</span></td><td>'+n(hits)+'</td><td><span class="intent-shadow-state '+shadow.status.toLowerCase()+'">'+esc(shadowText)+'</span></td></tr>';
+  const sentToClap=item.semanticQuery||item.search?.semanticQuery||'—';
+  const translation=shadow.clapQuery||'NICHT GELIEFERT';
+  const translationClass=shadow.clapQuery?'translation-ok':'translation-missing';
+  return '<tr class="alexa-command-row" data-command-index="'+index+'" tabindex="0" role="button"><td>'+date(item.timestamp)+'</td><td class="alexa-query-cell"><span class="query-label">DE · Groq-Eingabe</span>'+esc(item.groqInput?.utterance||recognized||'—')+'</td><td class="alexa-query-cell"><span class="query-label">EN · Groq-Übersetzung</span><span class="'+translationClass+'">'+esc(translation)+'</span><span class="query-label sent-query-label">An Suche übergeben</span>'+esc(sentToClap)+'</td><td>'+esc(item.intentName||item.requestType||'—')+'</td><td>'+esc(recognized)+'</td><td><span class="state '+(item.outcome==='ERROR'?'dead':item.outcome==='PLAYBACK_STARTED'?'completed':'queued')+'">'+esc(item.outcome||'HANDLED')+'</span></td><td>'+n(hits)+'</td><td><span class="intent-shadow-state '+shadow.status.toLowerCase()+'">'+esc(shadowText)+'</span></td></tr>';
  }).join('')||'<tr><td colspan="7" class="empty">Noch keine Alexa-Befehle erfasst. Sprich einen Befehl zu deinem Echo.</td></tr>';
 }
 function openAlexaCommand(index){
@@ -155,6 +158,7 @@ function openAlexaCommand(index){
   ['Erkannter Groq-Intent',window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).intent],
   ['Groq-Confidence',window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).confidence===null?'?':Math.round(window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).confidence*100)+' %'],
   ['Englische CLAP-Suchanfrage',window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).clapQuery||'—'],
+  ['Tatsächlich an die Suche übergebene semantische Query',item.semanticQuery||search.semanticQuery||'—'],
   ['R?ckfrage erforderlich',window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).requiresClarification?'Ja':'Nein'],
   ['Ergebnis',item.error||item.outcome||'—']
  ];
