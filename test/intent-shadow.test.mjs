@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { summarizeIntentShadow } = require('../public/intent-shadow.js');
+const { summarizeIntentShadow, summarizeIntentResult } = require('../public/intent-shadow.js');
 
 test('summarizes a successful intent classification', () => {
   assert.deepEqual(summarizeIntentShadow({
@@ -52,4 +52,19 @@ test('clamps invalid confidence and rejects unknown statuses', () => {
     requiresClarification: false,
     label: 'Nicht verfügbar'
   });
+});
+
+test('summarizes the active Groq execution result', () => {
+  assert.deepEqual(summarizeIntentResult({
+    status: 'ACCEPTED', intent: 'SEARCH_AND_PLAY', confidence: 0.88
+  }), {
+    status: 'CLASSIFIED', intent: 'SEARCH_AND_PLAY', confidence: 0.88,
+    requiresClarification: false, label: 'Klassifiziert'
+  });
+});
+
+test('summarizes Groq clarification results', () => {
+  assert.equal(summarizeIntentResult({
+    status: 'CLARIFICATION', intent: 'UNKNOWN', confidence: 0.42
+  }).label, 'R\u00fcckfrage n\u00f6tig');
 });
