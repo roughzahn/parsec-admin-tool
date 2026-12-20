@@ -78,3 +78,14 @@
 
 /* Make the German input, Groq translation and actual semantic search input easy to compare. */
 .alexa-command-table{min-width:1180px}.alexa-query-cell{min-width:230px;max-width:360px;white-space:normal;overflow-wrap:anywhere}.query-label{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}.sent-query-label{margin-top:9px}.translation-ok{color:var(--green);font-weight:650}.translation-missing{color:var(--red);font-weight:750}
+
+
+/* Alexa diagnostics are collapsed by default and expand on summary click. */
+.alexa-diagnostics-panel{padding:0;overflow:hidden}
+.alexa-diagnostics-panel>summary{list-style:none;cursor:pointer;padding:20px 21px;margin:0}
+.alexa-diagnostics-panel>summary::-webkit-details-marker{display:none}
+.alexa-diagnostics-panel>summary::after{content:"+";color:var(--accent);font-size:22px;line-height:1;flex-shrink:0}
+.alexa-diagnostics-panel[open]>summary::after{content:"−"}
+.alexa-diagnostics-panel[open]>summary{border-bottom:1px solid var(--line)}
+.alexa-diagnostics-panel .alexa-content{padding:16px 21px 21px}
+.alexa-diagnostics-panel>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:15px}
