@@ -17,31 +17,12 @@ const sessionLifetimeMs = 12 * 60 * 60 * 1000;
 const sessions = new Map();
 const loginFailures = new Map();
 const versionProjects = [
- {id:'gateway',name:'Media Gateway',repository:'roughzahn/parsec-media-gateway'},
- {id:'search',name:'Search',repository:'roughzahn/parsec-search'},
- {id:'worker',name:'Music Worker',repository:'roughzahn/parsec-music-worker'},
- {id:'audio-node',name:'Audio Node',repository:'roughzahn/audio-node-for-parsec'},
- {id:'admin',name:'Admin Tool',repository:'roughzahn/parsec-admin-tool'}
+ {id:'gateway',name:'Media Gateway'},
+ {id:'search',name:'Search'},
+ {id:'worker',name:'Music Worker'},
+ {id:'audio-node',name:'Audio Node'},
+ {id:'admin',name:'Admin Tool'}
 ];
-const releaseCache = new Map();
-const RELEASE_CACHE_MS = 15 * 60 * 1000;
-async function latestRelease(project) {
- const cached=releaseCache.get(project.id);
- if(cached&&cached.expiresAt>Date.now())return cached.value;
- try {
-  const response=await get(`https://api.github.com/repos/${project.repository}/releases/latest`,{
-   headers:{accept:'application/vnd.github+json','user-agent':'parsec-admin-tool'}
-  });
-  if(!response.ok)throw Error('GitHub HTTP '+response.status);
-  const release=await response.json();
-  const value={version:String(release.tag_name||'').replace(/^v/i,''),url:release.html_url||null,publishedAt:release.published_at||null};
-  releaseCache.set(project.id,{value,expiresAt:Date.now()+RELEASE_CACHE_MS});
-  return value;
- } catch(error) {
-  if(cached)return {...cached.value,stale:true};
-  return {version:null,url:null,error:'Release derzeit nicht abrufbar'};
- }
-}
 function installedVersion(project,overview,info,searchInfo) {
  if(project.id==='admin')return process.env.PARSEC_ADMIN_VERSION||'dev';
  if(project.id==='search')return searchInfo?.softwareVersion||null;
@@ -56,21 +37,17 @@ function installedVersion(project,overview,info,searchInfo) {
   .sort((a,b)=>String(a.workerType).localeCompare(String(b.workerType)));
 }
 async function versionOverview() {
- const [releases,overviewResult,infoResult,searchResult]=await Promise.all([
-  Promise.all(versionProjects.map(latestRelease)),
+ const [overviewResult,infoResult,searchResult]=await Promise.all([
   token?get(`${gateway}/internal/v1/admin/overview`,{headers:{authorization:`Bearer ${token}`}}).then(async r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null),
   get(`${gateway}/actuator/info`).then(async r=>r.ok?r.json():null).catch(()=>null),
   get(`${search}/health`).then(async r=>r.ok?r.json():null).catch(()=>null)
  ]);
  return {
-  checkedAt:new Date().toISOString(),
-  projects:versionProjects.map((project,index)=>{
-   const installed=installedVersion(project,overviewResult,infoResult,searchResult);
-   const latest=releases[index];
-   const installedVersions=Array.isArray(installed)?installed.map(w=>w.version):installed?[installed]:[];
-   const upToDate=latest.version&&installedVersions.length?installedVersions.every(v=>v===latest.version):null;
-   return {id:project.id,name:project.name,repository:project.repository,latestReleased:latest.version,releaseUrl:latest.url,publishedAt:latest.publishedAt,releaseError:latest.error||null,releaseStale:!!latest.stale,installed,upToDate};
-  })
+  projects:versionProjects.map(project=>({
+   id:project.id,
+   name:project.name,
+   installed:installedVersion(project,overviewResult,infoResult,searchResult)
+  }))
  };
 }
 

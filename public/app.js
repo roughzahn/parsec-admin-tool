@@ -115,14 +115,10 @@ function renderPairing(items){
 }
 function renderVersions(data){
  const projects=data.projects||[];
- $('versionsChecked').textContent='Geprüft '+date(data.checkedAt);
  $('projectVersions').innerHTML=projects.map(p=>{
   const installed=Array.isArray(p.installed)?p.installed.map(w=>esc(w.workerType||'Worker')+' '+esc(w.version)+' ('+esc(w.status||'unbekannt')+')').join('<br>'):p.installed?esc(p.installed):'Nicht ermittelbar';
-  const release=p.latestReleased?'<a href="'+esc(p.releaseUrl||'#')+'" target="_blank" rel="noopener noreferrer">'+esc(p.latestReleased)+'</a>':'Nicht verfügbar';
-  const status=p.upToDate===true?'<span class="version-ok">Aktuell</span>':p.upToDate===false?'<span class="version-old">Abweichend</span>':'<span class="version-unknown">Unbekannt</span>';
-  const note=p.releaseError?' · '+esc(p.releaseError):'';
-  return '<tr><td><b>'+esc(p.name)+'</b><small class="version-repo">'+esc(p.repository)+'</small></td><td>'+installed+'</td><td>'+release+note+(p.releaseStale?' · Cache':'')+'</td><td>'+status+'</td></tr>';
- }).join('')||'<tr><td colspan="4">Keine Projekte konfiguriert.</td></tr>';
+  return '<tr><td><b>'+esc(p.name)+'</b></td><td>'+installed+'</td></tr>';
+ }).join('')||'<tr><td colspan="2">Keine Projekte konfiguriert.</td></tr>';
 }
 let alexaCommands=[];
 function renderAlexaCommands(data){
