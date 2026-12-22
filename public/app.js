@@ -150,6 +150,10 @@ function openAlexaCommand(index){
   ['Antworttyp',Array.isArray(item.responseDirectives)?item.responseDirectives.join(', '):'—'],
   ['Suchdauer',search.seconds!=null?Number(search.seconds).toFixed(3)+' s':'—'],
   ['Groq-Status',window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).label],
+  ['Playlist-Auflösung',item.playlistResolution?.status||'—'],
+  ['Aufgelöste Playlist',item.playlistResolution?.playlistName||item.playlistName||'—'],
+  ['Playlist-Match-Score',item.playlistResolution?.matchScore==null?'—':Number(item.playlistResolution.matchScore).toFixed(3)],
+  ['Playlist-Kandidaten',Array.isArray(item.playlistResolution?.candidates)?String(item.playlistResolution.candidates.length):'—'],
   ['Groq-Fehler',item.groqError?((item.groqError.status?'HTTP '+item.groqError.status+': ':'')+(item.groqError.message||'Unbekannter Fehler')+' ('+(item.groqError.context||'')+')'):'-'],
   ['Erkannter Groq-Intent',window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).intent],
   ['Groq-Confidence',window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).confidence===null?'?':Math.round(window.ParsecIntentShadow.summarizeIntentResult(item.intentPlan||item.intentShadow).confidence*100)+' %'],
@@ -160,6 +164,7 @@ function openAlexaCommand(index){
  ];
  $('alexaCommandMeta').innerHTML=meta.map(([label,value])=>'<div><small>'+esc(label)+'</small><b>'+esc(value)+'</b></div>').join('');
  $('alexaCommandGroqInput').textContent=JSON.stringify(item.groqInput||{},null,2);
+ $('alexaCommandPlaylistResolution').textContent=JSON.stringify(item.playlistResolution||{},null,2);
  $('alexaCommandSlots').textContent=JSON.stringify(item.slots||{},null,2);
  $('alexaCommandResults').innerHTML=results.map(result=>'<tr><td>'+n(result.rank)+'</td><td><b>'+esc(result.title||result.trackId||'Unbekannter Titel')+'</b><small class="alexa-artist">'+esc(result.artist||'—')+'</small></td><td>'+Number(result.score||0).toFixed(3)+'</td><td>−'+Number(result.penalty||0).toFixed(3)+'</td><td>'+Number(result.effectiveScore??result.score??0).toFixed(3)+'</td><td>'+date(result.lastPlayedAt)+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">Für diesen Befehl wurden keine Suchtreffer erfasst.</td></tr>';
  $('alexaCommandDialog').showModal();
