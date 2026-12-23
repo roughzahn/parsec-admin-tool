@@ -96,6 +96,11 @@ function updateCooldownCountdowns(){const now=Date.now();document.querySelectorA
 setInterval(updateCooldownCountdowns,1000);
 
 function renderActiveStreams(items){$('activeStreamCount').textContent=items.length+' Streams';$('activeStreams').innerHTML=items.map(s=>'<tr><td>'+esc(s.host||'unbekannt')+'</td><td>'+esc(s.title||'Unbekannter Titel')+'</td><td>'+esc(s.artist||'—')+'</td><td>'+date(s.startedAt)+'</td><td class="stream-duration" data-started-at="'+esc(s.startedAt)+'">—</td></tr>').join('')||'<tr><td colspan="5" class="empty">Aktuell werden keine Audiodaten übertragen.</td></tr>';updateActiveStreamDurations();}
+function renderPlaylists(items){
+ const rows=Array.isArray(items)?items:[];
+ $('playlistCount').textContent=rows.length+' Playlists';
+ $('knownPlaylists').innerHTML=rows.map(p=>'<tr><td><b>'+esc(p.name||'Unbenannte Playlist')+'</b></td><td>'+n(p.entryCount)+'</td><td>'+date(p.updatedAt)+'</td></tr>').join('')||'<tr><td colspan="3" class="empty">Keine importierten Playlists bekannt.</td></tr>';
+}
 function renderStreamHistory(items){
  const rows=items||[];
  $('streamHistoryCount').textContent=rows.length+' Einträge';
@@ -217,6 +222,7 @@ async function refresh(){
    $('systemStatus').textContent=ok?'Gateway & Search bereit':'Service prüfen';
   }),
   load('GPU-Freigaben','api/gpu-worker-registrations',data=>renderPairing(Array.isArray(data)?data:[])),
+  load('Playlists','api/playlists',data=>renderPlaylists(data)),
   load('Audio-Streams','api/active-streams',data=>renderActiveStreams(Array.isArray(data)?data:[])),
   load('Audio-Verlauf','api/stream-history',data=>renderStreamHistory(Array.isArray(data)?data:[])),
   load('Alexa-Sprachbefehle','api/alexa-commands',data=>renderAlexaCommands(data)),

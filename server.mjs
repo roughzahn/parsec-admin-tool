@@ -142,6 +142,11 @@ async function handle(req,res) {
   });
   return json(res,r.status,await r.json().catch(()=>({error:'Invalid Gateway response'})));
  }
+ if(req.method==='GET'&&url.pathname==='/api/playlists') {
+  if(!token)return json(res,503,{error:'Admin credential is not configured'});
+  const r=await get(gateway+'/internal/v1/admin/playlists',{headers:{authorization:'Bearer '+token}});
+  return json(res,r.status,await r.json().catch(()=>({error:'Invalid Gateway response'})));
+ }
  if(req.method==='GET'&&url.pathname==='/api/active-streams') {
   if(!token)return json(res,503,{error:'Admin credential is not configured'});
   const r=await get(`${gateway}/internal/v1/admin/active-streams`,{headers:{authorization:`Bearer ${token}`}});

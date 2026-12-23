@@ -89,3 +89,14 @@
 .alexa-diagnostics-panel[open]>summary{border-bottom:1px solid var(--line)}
 .alexa-diagnostics-panel .alexa-content{padding:16px 21px 21px}
 .alexa-diagnostics-panel>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:15px}
+
+/* Known playlist inventory */
+.known-playlists-panel{padding:0;overflow:hidden}
+.known-playlists-panel>summary{list-style:none;cursor:pointer;padding:20px 21px;margin:0}
+.known-playlists-panel>summary::-webkit-details-marker{display:none}
+.known-playlists-panel>summary::after{content:"+";color:var(--accent);font-size:22px;line-height:1;flex-shrink:0}
+.known-playlists-panel[open]>summary::after{content:"−"}
+.known-playlists-panel[open]>summary{border-bottom:1px solid var(--line)}
+.known-playlists-panel .table-wrap{padding:0 21px 21px}
+.known-playlists-panel>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:15px}
+.known-playlists-table{min-width:560px}
