@@ -69,7 +69,7 @@ The local token is stored in the ignored E2E `.env` file. Do not copy it into so
 
 - `GET /api/overview` - authenticated Gateway overview, proxied server-side; worker cards include `pauseStartedAt` and `cooldownUntil` during CPU cooldown.
 - `GET /api/active-streams` - active audio transfers and estimated buffered playback sessions with client IP, track title, and start time; refreshed with the dashboard every four seconds. Completed transfers remain visible for the embedded track duration (plus a short grace period), or ten minutes when duration metadata is unavailable. This is an estimate, not a device-confirmed playback heartbeat.
-- `GET /api/failed-jobs` - all permanently failed analysis jobs, including the full library-relative audio path, attempt count, timestamps, and last error. Opened from the clickable failed-jobs metric.
+- `GET /api/failed-jobs` - all permanently failed analysis jobs and M3U playlist import/scan failures, including the full library-relative path, timestamps, and last error. A fail-fast playlist scan reports its first failing M3U file without submitting or replacing the playlist snapshot; a later successful complete scan clears that scan failure. Opened from the clickable failed-jobs metric.
 - `GET /api/health` - sanitized Gateway readiness and Search health.
 - `POST /api/search` - Gateway search proxy.
 - `POST /api/tracks/:trackId/stream-ticket` - Gateway short-lived stream ticket.
