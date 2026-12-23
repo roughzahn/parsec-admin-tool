@@ -100,3 +100,14 @@
 .known-playlists-panel .table-wrap{padding:0 21px 21px}
 .known-playlists-panel>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:15px}
 .known-playlists-table{min-width:560px}
+
+.playlist-scan-status{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(11,19,35,.72)}
+.playlist-scan-status>div{display:grid;gap:3px;min-width:0}
+.playlist-scan-status b{font-size:13px}
+.playlist-scan-status small{color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.playlist-scan-status>span{flex-shrink:0;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.playlist-scan-status[data-status="QUEUED"]{border-left:3px solid var(--yellow)}
+.playlist-scan-status[data-status="RUNNING"]{border-left:3px solid var(--accent)}
+.playlist-scan-status[data-status="COMPLETED"]{border-left:3px solid var(--green)}
+.playlist-scan-status[data-status="FAILED"]{border-left:3px solid var(--red)}
+@media(max-width:600px){.playlist-scan-status{align-items:flex-start;flex-direction:column;gap:5px}}
