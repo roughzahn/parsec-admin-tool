@@ -78,6 +78,23 @@ async function rescanSelectedFailedJobs(){
   updateRescanButton();
  }
 }
+async function rescanPlaylists(){
+ const button=$('rescanPlaylists');
+ button.disabled=true;
+ button.textContent='M3U-Scan wird gestartet ...';
+ try{
+  const response=await fetch('api/playlists/rescan',{method:'POST'});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(result.error||'HTTP '+response.status);
+  alert('Der M3U-Scan wurde an den Audio-Node übermittelt. Nicht mehr vorhandene Playlists und ihre Fehler werden beim erfolgreichen vollständigen Scan aus der Datenbank entfernt.');
+ }catch(error){
+  alert('M3U-Scan konnte nicht gestartet werden: '+error.message);
+ }finally{
+  button.disabled=false;
+  button.textContent='M3U-Scan starten';
+ }
+}
+$('rescanPlaylists').addEventListener('click',rescanPlaylists);
 $('failedJobsButton').addEventListener('click',openFailedJobs);
 $('closeFailedJobs').addEventListener('click',()=>$('failedJobsDialog').close());
 $('rescanFailedJobs').addEventListener('click',rescanSelectedFailedJobs);
