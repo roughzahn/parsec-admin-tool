@@ -340,7 +340,13 @@ function renderSearchLabQueue(queue,currentIndex=0){
  return '<div class="search-lab-queue"><b>Testsitzungs-Warteschlange</b>'+queue.map((track,index)=>'<div class="search-lab-queue-item '+(index===currentIndex?'current':'')+'"><span>'+n(index+1)+'. '+esc(track.title||'Unbekannter Titel')+'</span><small>'+esc(track.artist||'Künstler unbekannt')+'</small></div>').join('')+'</div>';
 }
 function renderSearchLabPlayback(data,autoPlay=false){
- const result=data.result||data,playback=result.playback||result,audio=playback.audioItem,queue=playback.queue||result.queue||[];
+ const result=data.result||data;
+ if(data.intent==='LIST_PLAYLISTS'&&Array.isArray(result)){
+  $('results').className='results';
+  $('results').innerHTML=result.map(playlist=>'<div class="result"><div class="result-info"><b>'+esc(playlist.name||'Unbenannte Playlist')+'</b><small>'+n(playlist.entries?.length)+' Tracks</small></div></div>').join('')||'Keine importierten Playlists gefunden.';
+  return;
+ }
+ const playback=result.playback||result,audio=playback.audioItem,queue=playback.queue||result.queue||[];
  $('results').className='results';
  if(audio){
   $('results').innerHTML='<div class="search-lab-now-playing"><b>'+esc(audio.title||'Unbekannter Titel')+'</b><small>'+esc(audio.artist||'Künstler unbekannt')+'</small><button type="button" data-audio-url="'+esc(audio.url)+'">▶ Abspielen</button></div>'+renderSearchLabQueue(queue,Number(playback.currentIndex||0));
@@ -377,7 +383,7 @@ $('searchForm').addEventListener('submit',async event=>{
   if(utterance)searchLabHistory.push({role:'assistant',content:'Intent: '+intent+(message?' — '+message:'')});
   setSearchLabStatus('Erkannter Intent: '+intent+' · Confidence '+Number(data.confidence||0).toFixed(2)+(message?' · '+message:''));
   if(data.search)renderSearchLabSearch(data);
-  else renderSearchLabPlayback(data,intent==='NEXT_TRACK'||intent==='RESUME');
+  else renderSearchLabPlayback(data,intent==='NEXT_TRACK'||intent==='PREVIOUS_TRACK'||intent==='RESUME');
  }catch(error){setSearchLabStatus('Fehler: '+error.message);$('results').textContent='Befehl fehlgeschlagen.';}
  finally{button.disabled=false;}
 },true);
