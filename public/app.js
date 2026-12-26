@@ -130,6 +130,10 @@ function formatDuration(seconds){const value=Math.max(0,Math.floor(seconds)),min
 function updateCooldownCountdowns(){const now=Date.now();document.querySelectorAll('.cooldown-countdown').forEach(el=>{const started=Date.parse(el.dataset.startedAt),until=Date.parse(el.dataset.until);if(!Number.isFinite(started)||!Number.isFinite(until)){el.textContent='Cooldown-Zeit nicht verf\u00fcgbar';return;}const elapsed=Math.max(0,Math.floor((now-started)/1000)),remaining=Math.max(0,Math.ceil((until-now)/1000));el.textContent=remaining>0?'Pausiert seit '+formatDuration(elapsed)+' \u00b7 N\u00e4chster Batch in '+formatDuration(remaining):'Pausiert seit '+formatDuration(elapsed)+' \u00b7 Cooldown abgelaufen, Statusupdate ausstehend';});}
 setInterval(updateCooldownCountdowns,1000);
 
+function renderStreamingLinks(items){
+ const rows=Array.isArray(items)?items:[];
+ $('streamingLinks').innerHTML=rows.map(link=>'<tr><td><code>'+esc(link.url||('/listen/'+link.code))+'</code><button class="secondary-button" data-stream-link-copy="'+esc(link.url||'')+'" type="button">Kopieren</button></td><td><span class="pill">'+(link.active?'Aktiv':'Widerrufen')+'</span></td><td>'+date(link.lastUsedAt)+'</td><td>'+date(link.createdAt)+'</td><td>'+(link.active?'<button class="secondary-button" data-stream-link-renew="'+esc(link.code)+'" type="button">Erneuern</button> <button class="secondary-button" data-stream-link-revoke="'+esc(link.code)+'" type="button">Widerrufen</button>':'—')+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">Noch keine Streaming-Links vorhanden.</td></tr>';
+}
 function renderActiveStreams(items){$('activeStreamCount').textContent=items.length+' Streams';$('activeStreams').innerHTML=items.map(s=>'<tr><td>'+esc(s.host||'unbekannt')+'</td><td>'+esc(s.title||'Unbekannter Titel')+'</td><td>'+esc(s.artist||'—')+'</td><td>'+date(s.startedAt)+'</td><td class="stream-duration" data-started-at="'+esc(s.startedAt)+'">—</td></tr>').join('')||'<tr><td colspan="5" class="empty">Aktuell werden keine Audiodaten übertragen.</td></tr>';updateActiveStreamDurations();}
 function renderPlaylists(items){
  const rows=Array.isArray(items)?items:[];
@@ -259,6 +263,7 @@ async function refresh(){
   load('GPU-Freigaben','api/gpu-worker-registrations',data=>renderPairing(Array.isArray(data)?data:[])),
   load('Playlists','api/playlists',data=>renderPlaylists(data)),
   load('Audio-Streams','api/active-streams',data=>renderActiveStreams(Array.isArray(data)?data:[])),
+  load('Streaming-Links','api/streaming-links',data=>renderStreamingLinks(data)),
   load('Audio-Verlauf','api/stream-history',data=>renderStreamHistory(Array.isArray(data)?data:[])),
   load('Alexa-Sprachbefehle','api/alexa-commands',data=>renderAlexaCommands(data)),
   load('Versionen','api/versions',data=>renderVersions(data))
@@ -293,6 +298,25 @@ $('workers').addEventListener('click',async e=>{
 });
 $('searchForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;$('results').textContent='Suche läuft …';try{const r=await fetch('api/search',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:$('query').value})}),d=await r.json();if(!r.ok)throw Error(d.message||d.error||'HTTP '+r.status);$('results').className='results';$('results').innerHTML=(d.results||[]).map(x=>{const last=x.lastPlayedAt?' · zuletzt '+date(x.lastPlayedAt):' · noch nie abgespielt';const plays=Number(x.playsLast30Days||0);return '<div class="result"><div class="result-info"><b>'+esc(x.title||x.trackId)+'</b><small class="result-artist">'+esc(x.artist||'Künstler unbekannt')+'</small><small>Rang '+n(x.rank)+' · CLAP '+Number(x.score||0).toFixed(3)+' · Penalty −'+Number(x.penalty||0).toFixed(3)+' · Effektiv '+Number(x.effectiveScore??x.score??0).toFixed(3)+'</small><small>'+plays+' Wiedergabe'+(plays===1?'':'n')+' in 30 Tagen'+last+'</small><small class="result-id">'+esc(x.trackId)+'</small></div><button data-track="'+esc(x.trackId)+'">▶ Abspielen</button></div>';}).join('')||'Keine Treffer.';}catch(err){$('results').textContent='Suche fehlgeschlagen: '+err.message;}finally{b.disabled=false;}});
 $('results').addEventListener('click',async e=>{const b=e.target.closest('button[data-track]');if(!b)return;b.disabled=true;try{const r=await fetch('api/tracks/'+encodeURIComponent(b.dataset.track)+'/stream-ticket',{method:'POST'}),t=await r.json();if(!r.ok)throw Error('HTTP '+r.status);let p=$('player');if(!p){p=document.createElement('audio');p.id='player';p.controls=true;p.style.width='100%';$('results').prepend(p);}p.src='api/stream/'+encodeURIComponent(t.ticketId);await p.play();}catch(err){b.textContent='Fehler: '+err.message;}finally{b.disabled=false;}});
+$('createStreamingLink').addEventListener('click',async()=>{
+ const b=$('createStreamingLink');b.disabled=true;
+ try{const r=await fetch('api/streaming-links',{method:'POST'}),d=await r.json();if(!r.ok)throw Error(d.error||'HTTP '+r.status);await refresh();}
+ catch(e){alert('Streaming-Link konnte nicht erstellt werden: '+e.message);}
+ finally{b.disabled=false;}
+});
+$('streamingLinks').addEventListener('click',async event=>{
+ const copy=event.target.closest('button[data-stream-link-copy]');
+ if(copy){try{await navigator.clipboard.writeText(copy.dataset.streamLinkCopy);copy.textContent='Kopiert';}catch(e){alert('Kopieren nicht möglich: '+e.message);}return;}
+ const renew=event.target.closest('button[data-stream-link-renew]');
+ const revoke=event.target.closest('button[data-stream-link-revoke]');
+ if(!renew&&!revoke)return;
+ const code=(renew||revoke).dataset.streamLinkRenew||(revoke&&revoke.dataset.streamLinkRevoke);
+ if(revoke&&!confirm('Streaming-Link '+code+' unwiderruflich sperren?'))return;
+ if(renew&&!confirm('Streaming-Link erneuern? Der bisherige Link wird sofort ungültig.'))return;
+ const b=renew||revoke;b.disabled=true;
+ try{const r=await fetch('api/streaming-links/'+encodeURIComponent(code)+(renew?'/renew':''),{method:renew?'POST':'DELETE'}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'HTTP '+r.status);await refresh();}
+ catch(e){b.disabled=false;alert('Streaming-Link konnte nicht geändert werden: '+e.message);}
+});
 let refreshTimer;
 function startDashboard(){refresh();if(!refreshTimer)refreshTimer=setInterval(refresh,4000);}
 function showLogin(message=''){$('loginOverlay').hidden=false;$('logoutButton').hidden=true;$('loginError').textContent=message;$('adminPassword').focus();}

@@ -154,6 +154,28 @@ async function handle(req,res) {
   const r=await get(gateway+'/internal/v1/admin/playlists',{headers:{authorization:'Bearer '+token}});
   return json(res,r.status,await r.json().catch(()=>({error:'Invalid Gateway response'})));
  }
+ if(req.method==='GET'&&url.pathname==='/api/streaming-links') {
+  if(!token)return json(res,503,{error:'Admin credential is not configured'});
+  const r=await get(`${gateway}/internal/v1/admin/streaming-links`,{headers:{authorization:`Bearer ${token}`}});
+  return json(res,r.status,await r.json().catch(()=>({error:'Invalid Gateway response'})));
+ }
+ if(req.method==='POST'&&url.pathname==='/api/streaming-links') {
+  if(!token)return json(res,503,{error:'Admin credential is not configured'});
+  const r=await get(`${gateway}/internal/v1/admin/streaming-links`,{method:'POST',headers:{authorization:`Bearer ${token}`}});
+  return json(res,r.status,await r.json().catch(()=>({error:'Invalid Gateway response'})));
+ }
+ const streamingLinkAction=url.pathname.match(/^\/api\/streaming-links\/([a-hj-np-z2-9]{6})(?:\/(renew))?$/);
+ if(streamingLinkAction&&(req.method==='POST'||req.method==='DELETE')) {
+  if(!token)return json(res,503,{error:'Admin credential is not configured'});
+  const code=encodeURIComponent(streamingLinkAction[1]);
+  const action=streamingLinkAction[2];
+  const method=req.method==='DELETE'?'DELETE':'POST';
+  const suffix=action?'/renew':'';
+  const r=await get(`${gateway}/internal/v1/admin/streaming-links/${code}${suffix}`,{
+   method,headers:{authorization:`Bearer ${token}`}
+  });
+  return json(res,r.status,await r.json().catch(()=>({error:'Invalid Gateway response'})));
+ }
  if(req.method==='GET'&&url.pathname==='/api/active-streams') {
   if(!token)return json(res,503,{error:'Admin credential is not configured'});
   const r=await get(`${gateway}/internal/v1/admin/active-streams`,{headers:{authorization:`Bearer ${token}`}});
