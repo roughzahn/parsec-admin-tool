@@ -387,7 +387,7 @@ $('searchForm').addEventListener('submit',async event=>{
   if(utterance)searchLabHistory.push({role:'assistant',content:'Intent: '+intent+(message?' — '+message:'')});
   setSearchLabStatus('Erkannter Intent: '+intent+' · Confidence '+Number(data.confidence||0).toFixed(2)+(message?' · '+message:''));
   if(data.search)renderSearchLabSearch(data);
-  else renderSearchLabPlayback(data,intent==='NEXT_TRACK'||intent==='PREVIOUS_TRACK'||intent==='RESUME');
+  else renderSearchLabPlayback(data,intent==='RANDOM_PLAYBACK'||intent==='NEXT_TRACK'||intent==='PREVIOUS_TRACK'||intent==='RESUME');
  }catch(error){setSearchLabStatus('Fehler: '+error.message);$('results').textContent='Befehl fehlgeschlagen.';}
  finally{button.disabled=false;}
 },true);
