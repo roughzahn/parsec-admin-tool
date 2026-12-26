@@ -352,7 +352,7 @@ function renderSearchLabPlayback(data,autoPlay=false){
   $('results').innerHTML='<div class="search-lab-now-playing"><b>'+esc(audio.title||'Unbekannter Titel')+'</b><small>'+esc(audio.artist||'Künstler unbekannt')+'</small><button type="button" data-audio-url="'+esc(audio.url)+'">▶ Abspielen</button></div>'+renderSearchLabQueue(queue,Number(playback.currentIndex||0));
   if(autoPlay)startSearchLabAudio(audio.url,true);
   else if(data.intent==='PAUSE')$('player').pause();
-  else if(data.intent==='STOP'){$('player').pause();$('player').removeAttribute('src');}
+  else {$('player').pause();$('player').removeAttribute('src');}
   return;
  }
  if(data.intent==='PAUSE')$('player').pause();
