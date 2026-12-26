@@ -331,9 +331,13 @@ const searchLabDeviceId='search-lab-'+crypto.randomUUID();
 const searchLabConversationId=crypto.randomUUID();
 const searchLabHistory=[];
 function setSearchLabStatus(message){$('searchLabStatus').textContent=message;}
-function startSearchLabAudio(url,autoPlay=false){
- const player=$('player');player.hidden=false;player.style.width='100%';player.src=url;
- if(autoPlay)player.play().catch(error=>setSearchLabStatus('Player konnte nicht starten: '+error.message));
+function startSearchLabAudio(url,autoPlay=false,offsetMs=0){
+ const player=$('player');player.hidden=false;player.style.width='100%';
+ player.onloadedmetadata=()=>{
+  if(Number(offsetMs)>0)player.currentTime=Number(offsetMs)/1000;
+  if(autoPlay)player.play().catch(error=>setSearchLabStatus('Player konnte nicht starten: '+error.message));
+ };
+ player.src=url;
 }
 function renderSearchLabQueue(queue,currentIndex=0){
  if(!Array.isArray(queue)||!queue.length)return '';
@@ -353,8 +357,8 @@ function renderSearchLabPlayback(data,autoPlay=false){
   return;
  }
  if(audio){
-  $('results').innerHTML='<div class="search-lab-now-playing"><b>'+esc(audio.title||'Unbekannter Titel')+'</b><small>'+esc(audio.artist||'Künstler unbekannt')+'</small><button type="button" data-audio-url="'+esc(audio.url)+'">▶ Abspielen</button></div>'+renderSearchLabQueue(queue,Number(playback.currentIndex||0));
-  if(autoPlay)startSearchLabAudio(audio.url,true);
+  $('results').innerHTML='<div class="search-lab-now-playing"><b>'+esc(audio.title||'Unbekannter Titel')+'</b><small>'+esc(audio.artist||'Künstler unbekannt')+'</small><button type="button" data-audio-url="'+esc(audio.url)+'" data-audio-offset="'+Number(audio.offsetInMilliseconds||0)+'">▶ Abspielen</button></div>'+renderSearchLabQueue(queue,Number(playback.currentIndex||0));
+  if(autoPlay)startSearchLabAudio(audio.url,true,Number(audio.offsetInMilliseconds||0));
   else if(data.intent==='PAUSE')$('player').pause();
   else {$('player').pause();$('player').removeAttribute('src');}
   return;
@@ -380,7 +384,7 @@ $('searchForm').addEventListener('submit',async event=>{
  button.disabled=true;setSearchLabStatus(utterance?'Groq analysiert den Befehl …':'Starte eine zufällige Testsitzung …');
  $('results').className='results empty';$('results').textContent='Bitte warten …';
  try{
-  const response=await fetch('api/search-lab/command',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({utterance,conversationId:searchLabConversationId,deviceId:searchLabDeviceId,history:searchLabHistory.slice(-8)})});
+  const response=await fetch('api/search-lab/command',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({utterance,conversationId:searchLabConversationId,deviceId:searchLabDeviceId,history:searchLabHistory.slice(-8),offsetMs:Number.isFinite($('player').currentTime)?Math.floor($('player').currentTime*1000):null})});
   const data=await response.json();if(!response.ok)throw Error(data.message||data.error||'HTTP '+response.status);
   if(utterance)searchLabHistory.push({role:'user',content:utterance});
   const intent=data.intent||'UNKNOWN',message=data.message||data.result?.message||data.search?.clarificationQuestion||'';
@@ -394,7 +398,7 @@ $('searchForm').addEventListener('submit',async event=>{
 $('results').addEventListener('click',async event=>{
  event.stopImmediatePropagation();
  const trackButton=event.target.closest('button[data-track]'),audioButton=event.target.closest('button[data-audio-url]');
- if(audioButton){startSearchLabAudio(audioButton.dataset.audioUrl,true);setSearchLabStatus('Wiedergabe in der isolierten Testsitzung.');return;}
+ if(audioButton){startSearchLabAudio(audioButton.dataset.audioUrl,true,Number(audioButton.dataset.audioOffset||0));setSearchLabStatus('Wiedergabe in der isolierten Testsitzung.');return;}
  if(!trackButton)return;
  trackButton.disabled=true;
  try{
