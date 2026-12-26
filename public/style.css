@@ -123,3 +123,5 @@
 .search-lab-queue-item{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-bottom:1px solid var(--border)}
 .search-lab-queue-item.current{font-weight:700;background:var(--surface)}
 .search-lab-panel #player{display:block;width:100%;margin-top:12px}
+
+.search-lab-panel #player[hidden]{display:none}
