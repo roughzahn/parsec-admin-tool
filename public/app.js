@@ -389,7 +389,8 @@ $('searchForm').addEventListener('submit',async event=>{
   if(utterance)searchLabHistory.push({role:'user',content:utterance});
   const intent=data.intent||'UNKNOWN',message=data.message||data.result?.message||data.search?.clarificationQuestion||'';
   if(utterance)searchLabHistory.push({role:'assistant',content:'Intent: '+intent+(message?' — '+message:'')});
-  setSearchLabStatus('Erkannter Intent: '+intent+' · Confidence '+Number(data.confidence||0).toFixed(2)+(message?' · '+message:''));
+  const parameters=data.parameters||{},detail=parameters.clapQuery?' · CLAP: '+parameters.clapQuery:parameters.playlistName?' · Playlist: '+parameters.playlistName:'';
+  setSearchLabStatus('Erkannter Intent: '+intent+' · Confidence '+Number(data.confidence||0).toFixed(2)+(message?' · '+message:'')+detail);
   if(data.search)renderSearchLabSearch(data);
   else renderSearchLabPlayback(data,intent==='RANDOM_PLAYBACK'||intent==='NEXT_TRACK'||intent==='PREVIOUS_TRACK'||intent==='RESUME');
  }catch(error){setSearchLabStatus('Fehler: '+error.message);$('results').textContent='Befehl fehlgeschlagen.';}
