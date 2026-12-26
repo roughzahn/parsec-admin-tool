@@ -54,9 +54,10 @@ async function versionOverview() {
 const json = (res, status, body, headers={}) => { res.writeHead(status, {'content-type':'application/json; charset=utf-8','cache-control':'no-store',...headers}); res.end(JSON.stringify(body)); };
 async function readBody(req) { let raw=''; for await (const c of req) { raw+=c; if(raw.length>32768) throw Error('Request too large'); } return raw?JSON.parse(raw):{}; }
 async function get(url, options={}) {
- const started=Date.now(),method=String(options.method||'GET').toUpperCase();
+ const {timeoutMs=15000,...fetchOptions}=options;
+ const started=Date.now(),method=String(fetchOptions.method||'GET').toUpperCase();
  try {
-  const response=await fetch(url,{...options,signal:AbortSignal.timeout(15000)});
+  const response=await fetch(url,{...fetchOptions,signal:AbortSignal.timeout(timeoutMs)});
   const elapsed=Date.now()-started;
   if(elapsed>=1000)console.warn('[upstream] '+method+' '+new URL(url).pathname+' -> HTTP '+response.status+' in '+elapsed+'ms');
   return response;
@@ -243,7 +244,7 @@ async function handle(req,res) {
   const action=url.pathname.endsWith('/play')?'play':'command';
   const r=await get(`${gateway}/internal/v1/search-lab/${action}`,{
    method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},
-   body:JSON.stringify(payload)
+   body:JSON.stringify(payload),timeoutMs:30000
   });
   return json(res,r.status,await r.json().catch(()=>({error:'Invalid Search Lab response'})));
  }
