@@ -164,7 +164,7 @@ async function handle(req,res) {
   const r=await get(`${gateway}/internal/v1/admin/streaming-links`,{method:'POST',headers:{authorization:`Bearer ${token}`}});
   return json(res,r.status,await r.json().catch(()=>({error:'Invalid Gateway response'})));
  }
- const streamingLinkAction=url.pathname.match(/^\/api\/streaming-links\/([a-hjkmnp-z9]{6})(?:\/(renew))?$/);
+ const streamingLinkAction=url.pathname.match(/^\/api\/streaming-links\/([a-hjkmnp-z2-9]{6})(?:\/(renew))?$/);
  if(streamingLinkAction&&(req.method==='POST'||req.method==='DELETE')) {
   if(!token)return json(res,503,{error:'Admin credential is not configured'});
   const code=encodeURIComponent(streamingLinkAction[1]);
