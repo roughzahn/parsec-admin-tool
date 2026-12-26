@@ -324,3 +324,73 @@ async function initAuth(){try{const r=await fetch('api/auth/status',{cache:'no-s
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;$('loginError').textContent='';try{const r=await fetch('api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('adminPassword').value})}),d=await r.json();if(!r.ok)throw Error(d.error||'Anmeldung fehlgeschlagen');$('adminPassword').value='';$('loginOverlay').hidden=true;$('logoutButton').hidden=false;startDashboard();}catch(err){$('loginError').textContent=err.message;$('adminPassword').select();}finally{b.disabled=false;}});
 $('logoutButton').addEventListener('click',async()=>{await fetch('api/auth/logout',{method:'POST'});showLogin('Du wurdest abgemeldet.');});
 initAuth();
+
+
+/* Search Lab: text-only Alexa simulation isolated from all Echo devices. */
+const searchLabDeviceId='search-lab-'+crypto.randomUUID();
+const searchLabConversationId=crypto.randomUUID();
+const searchLabHistory=[];
+function setSearchLabStatus(message){$('searchLabStatus').textContent=message;}
+function startSearchLabAudio(url,autoPlay=false){
+ const player=$('player');player.hidden=false;player.style.width='100%';player.src=url;
+ if(autoPlay)player.play().catch(error=>setSearchLabStatus('Player konnte nicht starten: '+error.message));
+}
+function renderSearchLabQueue(queue,currentIndex=0){
+ if(!Array.isArray(queue)||!queue.length)return '';
+ return '<div class="search-lab-queue"><b>Testsitzungs-Warteschlange</b>'+queue.map((track,index)=>'<div class="search-lab-queue-item '+(index===currentIndex?'current':'')+'"><span>'+n(index+1)+'. '+esc(track.title||'Unbekannter Titel')+'</span><small>'+esc(track.artist||'Künstler unbekannt')+'</small></div>').join('')+'</div>';
+}
+function renderSearchLabPlayback(data,autoPlay=false){
+ const result=data.result||data,playback=result.playback||result,audio=playback.audioItem,queue=playback.queue||result.queue||[];
+ $('results').className='results';
+ if(audio){
+  $('results').innerHTML='<div class="search-lab-now-playing"><b>'+esc(audio.title||'Unbekannter Titel')+'</b><small>'+esc(audio.artist||'Künstler unbekannt')+'</small><button type="button" data-audio-url="'+esc(audio.url)+'">▶ Abspielen</button></div>'+renderSearchLabQueue(queue,Number(playback.currentIndex||0));
+  if(autoPlay)startSearchLabAudio(audio.url,true);
+  else if(data.intent==='PAUSE')$('player').pause();
+  else if(data.intent==='STOP'){$('player').pause();$('player').removeAttribute('src');}
+  return;
+ }
+ if(data.intent==='PAUSE')$('player').pause();
+ if(data.intent==='STOP'){$('player').pause();$('player').removeAttribute('src');}
+ if(queue.length){
+  const current=queue[Number(playback.currentIndex||0)]||queue[0];
+  $('results').innerHTML='<div class="search-lab-now-playing"><b>'+esc(current.title||'Unbekannter Titel')+'</b><small>'+esc(current.artist||'Künstler unbekannt')+'</small><span>Status: '+esc(playback.state||'—')+'</span></div>'+renderSearchLabQueue(queue,Number(playback.currentIndex||0));
+ }else $('results').innerHTML='<div class="search-lab-response">'+esc(result.message||result.status||'Befehl ausgeführt.')+'</div>';
+}
+function renderSearchLabSearch(data){
+ const search=data.search||{},items=search.results||[];
+ $('results').className='results';
+ $('results').innerHTML=items.map(x=>{
+  const last=x.lastPlayedAt?' · zuletzt '+date(x.lastPlayedAt):' · noch nie abgespielt',plays=Number(x.playsLast30Days||0);
+  return '<div class="result"><div class="result-info"><b>'+esc(x.title||x.trackId)+'</b><small class="result-artist">'+esc(x.artist||'Künstler unbekannt')+'</small><small>Rang '+n(x.rank)+' · CLAP '+Number(x.score||0).toFixed(3)+' · Penalty −'+Number(x.penalty||0).toFixed(3)+' · Effektiv '+Number(x.effectiveScore??x.score??0).toFixed(3)+'</small><small>'+plays+' Wiedergabe'+(plays===1?'':'n')+' in 30 Tagen'+last+'</small><small class="result-id">'+esc(x.trackId)+'</small></div><button data-track="'+esc(x.trackId)+'">▶ Abspielen</button></div>';
+ }).join('')||'<div class="search-lab-response">'+esc(search.clarificationQuestion||'Keine Treffer.')+'</div>';
+}
+$('searchForm').addEventListener('submit',async event=>{
+ event.preventDefault();event.stopImmediatePropagation();
+ const button=$('searchLabSubmit'),utterance=$('query').value.trim();
+ button.disabled=true;setSearchLabStatus(utterance?'Groq analysiert den Befehl …':'Starte eine zufällige Testsitzung …');
+ $('results').className='results empty';$('results').textContent='Bitte warten …';
+ try{
+  const response=await fetch('api/search-lab/command',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({utterance,conversationId:searchLabConversationId,deviceId:searchLabDeviceId,history:searchLabHistory.slice(-8)})});
+  const data=await response.json();if(!response.ok)throw Error(data.message||data.error||'HTTP '+response.status);
+  if(utterance)searchLabHistory.push({role:'user',content:utterance});
+  const intent=data.intent||'UNKNOWN',message=data.message||data.result?.message||data.search?.clarificationQuestion||'';
+  if(utterance)searchLabHistory.push({role:'assistant',content:'Intent: '+intent+(message?' — '+message:'')});
+  setSearchLabStatus('Erkannter Intent: '+intent+' · Confidence '+Number(data.confidence||0).toFixed(2)+(message?' · '+message:''));
+  if(data.search)renderSearchLabSearch(data);
+  else renderSearchLabPlayback(data,intent==='NEXT_TRACK'||intent==='RESUME');
+ }catch(error){setSearchLabStatus('Fehler: '+error.message);$('results').textContent='Befehl fehlgeschlagen.';}
+ finally{button.disabled=false;}
+},true);
+$('results').addEventListener('click',async event=>{
+ event.stopImmediatePropagation();
+ const trackButton=event.target.closest('button[data-track]'),audioButton=event.target.closest('button[data-audio-url]');
+ if(audioButton){startSearchLabAudio(audioButton.dataset.audioUrl,true);setSearchLabStatus('Wiedergabe in der isolierten Testsitzung.');return;}
+ if(!trackButton)return;
+ trackButton.disabled=true;
+ try{
+  const response=await fetch('api/search-lab/play',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({trackId:trackButton.dataset.track,conversationId:searchLabConversationId,deviceId:searchLabDeviceId})});
+  const data=await response.json();if(!response.ok)throw Error(data.message||data.error||'HTTP '+response.status);
+  renderSearchLabPlayback(data,true);setSearchLabStatus('Wiedergabe in der isolierten Testsitzung gestartet.');
+ }catch(error){trackButton.textContent='Fehler: '+error.message;}
+ finally{trackButton.disabled=false;}
+},true);
