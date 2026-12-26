@@ -111,3 +111,15 @@
 .playlist-scan-status[data-status="COMPLETED"]{border-left:3px solid var(--green)}
 .playlist-scan-status[data-status="FAILED"]{border-left:3px solid var(--red)}
 @media(max-width:600px){.playlist-scan-status{align-items:flex-start;flex-direction:column;gap:5px}}
+
+
+.search-lab-hint{display:block;color:var(--muted);margin:10px 0 6px;font-size:.88rem}
+.search-lab-status{margin:12px 0;padding:10px 12px;border:1px solid var(--border);border-radius:10px;color:var(--muted);font-size:.9rem}
+.search-lab-now-playing,.search-lab-response{display:flex;flex-direction:column;gap:7px;padding:14px;border:1px solid var(--border);border-radius:10px;margin:10px 0}
+.search-lab-now-playing small,.search-lab-queue-item small{color:var(--muted)}
+.search-lab-now-playing button{align-self:flex-start}
+.search-lab-queue{margin-top:14px}
+.search-lab-queue>b{display:block;margin-bottom:8px}
+.search-lab-queue-item{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-bottom:1px solid var(--border)}
+.search-lab-queue-item.current{font-weight:700;background:var(--surface)}
+.search-lab-panel #player{display:block;width:100%;margin-top:12px}
