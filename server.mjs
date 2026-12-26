@@ -237,6 +237,16 @@ async function handle(req,res) {
   });
   return json(res,r.status,await r.json().catch(()=>({ok:r.ok,error:r.ok?undefined:'Invalid Gateway response'})));
  }
+ if(req.method==='POST'&&(url.pathname==='/api/search-lab/command'||url.pathname==='/api/search-lab/play')) {
+  if(!token)return json(res,503,{error:'Admin credential is not configured'});
+  const payload=await readBody(req);
+  const action=url.pathname.endsWith('/play')?'play':'command';
+  const r=await get(`${gateway}/internal/v1/search-lab/${action}`,{
+   method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},
+   body:JSON.stringify(payload)
+  });
+  return json(res,r.status,await r.json().catch(()=>({error:'Invalid Search Lab response'})));
+ }
  if(req.method==='POST'&&url.pathname==='/api/search') {
   const payload=await readBody(req),r=await get(`${gateway}/api/v1/search`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:String(payload.query||'')})});
   return json(res,r.status,await r.json().catch(()=>({error:'Invalid search response'})));
