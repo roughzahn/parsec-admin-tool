@@ -348,6 +348,10 @@ function renderSearchLabPlayback(data,autoPlay=false){
  }
  const playback=result.playback||result,audio=playback.audioItem,queue=playback.queue||result.queue||[];
  $('results').className='results';
+ if(data.intent==='PLAY_PLAYLIST'&&!audio&&Array.isArray(result.candidates)&&result.candidates.length){
+  $('results').innerHTML='<div class="search-lab-response">Playlist-Auflösung: '+esc(result.status||'—')+'</div>'+result.candidates.map(candidate=>'<div class="result"><div class="result-info"><b>'+esc(candidate.name||'Unbekannte Playlist')+'</b><small>Match-Score '+Number(candidate.score||0).toFixed(3)+'</small></div></div>').join('');
+  return;
+ }
  if(audio){
   $('results').innerHTML='<div class="search-lab-now-playing"><b>'+esc(audio.title||'Unbekannter Titel')+'</b><small>'+esc(audio.artist||'Künstler unbekannt')+'</small><button type="button" data-audio-url="'+esc(audio.url)+'">▶ Abspielen</button></div>'+renderSearchLabQueue(queue,Number(playback.currentIndex||0));
   if(autoPlay)startSearchLabAudio(audio.url,true);
