@@ -4,7 +4,7 @@
  const header=document.querySelector('header');
  if(!header)return;
  const panel=document.createElement('section');
- panel.id='healthDetailsPanel';panel.className='panel health-details-panel';
+ panel.id='healthDetailsPanel';panel.className='panel health-details-panel';panel.hidden=true;
  panel.innerHTML='<div class="panel-head"><div><h2>System Health</h2><p>Detaillierter Gateway- und Search-Health-Check einschließlich Komponenten und Diagnoseinformationen.</p></div><div class="health-toolbar"><span id="healthOverall" class="health-pill pending">Wird geprüft …</span><small id="healthCheckedAt">—</small></div></div><div id="healthServices" class="health-services"><p class="empty">Health-Daten werden geladen …</p></div>';
  header.insertAdjacentElement('afterend',panel);
  function serviceStatus(data){
@@ -36,7 +36,9 @@
    $('healthOverall').className='health-pill '+(overall?'up':'down');
    $('healthOverall').textContent=overall?'Alle Systeme UP':'Mindestens ein Check auffällig';
    $('healthCheckedAt').textContent='Geprüft: '+(data.checkedAt?new Date(data.checkedAt).toLocaleString('de-DE'):'—');
+   panel.hidden=overall;
   }catch(error){
+   panel.hidden=false;
    $('healthOverall').className='health-pill down';$('healthOverall').textContent='Health-Abfrage fehlgeschlagen';
    $('healthServices').innerHTML='<p class="health-error">'+esc(error.message)+'</p>';
   }
