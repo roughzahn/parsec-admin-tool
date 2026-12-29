@@ -7,9 +7,13 @@
  panel.id='healthDetailsPanel';panel.className='panel health-details-panel';
  panel.innerHTML='<div class="panel-head"><div><h2>System Health</h2><p>Detaillierter Gateway- und Search-Health-Check einschließlich Komponenten und Diagnoseinformationen.</p></div><div class="health-toolbar"><span id="healthOverall" class="health-pill pending">Wird geprüft …</span><small id="healthCheckedAt">—</small></div></div><div id="healthServices" class="health-services"><p class="empty">Health-Daten werden geladen …</p></div>';
  header.insertAdjacentElement('afterend',panel);
+ function serviceStatus(data){
+  if(data?.reachable!==true)return 'UNREACHABLE';
+  return String(data.details?.status||'UP').toUpperCase();
+ }
  function statusClass(status,reachable){if(!reachable)return 'down';const value=String(status||'UNKNOWN').toUpperCase();return value==='UP'?'up':value==='UNKNOWN'?'pending':'down';}
  function renderService(name,data){
-  const reachable=data?.reachable===true,details=data?.details??{},status=details.status|| (reachable?'UP':'UNREACHABLE'),klass=statusClass(status,reachable);
+  const reachable=data?.reachable===true,details=data?.details??{},status=serviceStatus(data),klass=statusClass(status,reachable);
   const components=details.components&&typeof details.components==='object'?details.components:{};
   const rows=Object.entries(components).map(([component,value])=>{
    const componentStatus=value?.status||'UNKNOWN',componentClass=statusClass(componentStatus,true);
@@ -26,7 +30,7 @@
    if(!response.ok)throw Error(data.error||'HTTP '+response.status);
    const services=[['Gateway',data.gateway],['Search',data.search]];
    $('healthServices').innerHTML=services.map(([name,value])=>renderService(name,value)).join('');
-   const overall=services.every(([,value])=>value?.reachable&&String(value.details?.status||'').toUpperCase()==='UP');
+   const overall=services.every(([,value])=>serviceStatus(value)==='UP');
    $('healthOverall').className='health-pill '+(overall?'up':'down');
    $('healthOverall').textContent=overall?'Alle Systeme UP':'Mindestens ein Check auffällig';
    $('healthCheckedAt').textContent='Geprüft: '+(data.checkedAt?new Date(data.checkedAt).toLocaleString('de-DE'):'—');
