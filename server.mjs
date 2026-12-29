@@ -119,7 +119,7 @@ async function handle(req,res) {
  if(req.method==='GET'&&url.pathname==='/healthz') return json(res,200,{status:'UP'});
  if(adminPassword&&!currentSession(req)&&url.pathname.startsWith('/api/')) return json(res,401,{error:'Anmeldung erforderlich'});
  if(req.method==='GET'&&url.pathname==='/api/health') {
-  const checks=await Promise.allSettled([get(`${gateway}/actuator/health/readiness`),get(`${search}/health`)]);
+  const checks=await Promise.allSettled([get(`${gateway}/actuator/health/admin`),get(`${search}/health`)]);
   const parse=async x=>x.status==='fulfilled'?{reachable:x.value.ok,status:x.value.status,details:await x.value.json().catch(()=>({}))}:{reachable:false,error:'unreachable'};
   return json(res,200,{gateway:await parse(checks[0]),search:await parse(checks[1]),checkedAt:new Date().toISOString()});
  }
