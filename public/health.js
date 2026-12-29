@@ -20,7 +20,7 @@
    return '<div class="health-component"><span>'+esc(component)+'</span><span class="health-pill '+componentClass+'">'+esc(componentStatus)+'</span></div>';
   }).join('');
   const detailJson=JSON.stringify(details,null,2)||'Keine Detaildaten vorhanden';
-  return '<article class="health-service"><div class="health-service-head"><div><b>'+esc(name)+'</b><small>HTTP '+esc(data?.status??'—')+(data?.error?' · '+esc(data.error):'')+'</small></div><span class="health-pill '+klass+'">'+esc(status)+'</span></div>'+(rows?'<div class="health-components">'+rows+'</div>':'<p class="health-empty">Keine einzelnen Komponenten gemeldet.</p>')+'<details class="health-raw"><summary>Vollständige Health-Daten anzeigen</summary><pre>'+esc(detailJson)+'</pre></details></article>';
+  return '<article class="health-service"><div class="health-service-head"><div><b>'+esc(name)+'</b><small>HTTP '+esc(data?.status??'—')+(data?.error?' · '+esc(data.error):'')+'</small></div><span class="health-pill '+klass+'">'+esc(status)+'</span></div>'+(rows?'<div class="health-components">'+rows+'</div>':'<p class="health-empty">Keine einzelnen Komponenten gemeldet.</p>')+'<details class="health-raw" data-health-service="'+esc(name)+'"><summary>Vollständige Health-Daten anzeigen</summary><pre>'+esc(detailJson)+'</pre></details></article>';
  }
  async function refresh(){
   try{
@@ -29,7 +29,9 @@
    if(response.status===401){panel.hidden=true;return;}
    if(!response.ok)throw Error(data.error||'HTTP '+response.status);
    const services=[['Gateway',data.gateway],['Search',data.search]];
+   const openDetails=new Set([...$('healthServices').querySelectorAll('details[open][data-health-service]')].map(node=>node.dataset.healthService));
    $('healthServices').innerHTML=services.map(([name,value])=>renderService(name,value)).join('');
+   for(const node of $('healthServices').querySelectorAll('details[data-health-service]'))node.open=openDetails.has(node.dataset.healthService);
    const overall=services.every(([,value])=>serviceStatus(value)==='UP');
    $('healthOverall').className='health-pill '+(overall?'up':'down');
    $('healthOverall').textContent=overall?'Alle Systeme UP':'Mindestens ein Check auffällig';
