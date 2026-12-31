@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),n=v=>Number(v||0).toLocaleString('de-DE'),date=v=>v?new Date(v).toLocaleString('de-DE'):'—',esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderPerformanceMonitoring(p){
- const panel=$('performancePanel'),status=p?.status||'METRICS_UNAVAILABLE',metrics=p?.metrics||{};
+ const panel=$('performancePanel'),status=p?.status||'METRICS_UNAVAILABLE',metrics=p?.metrics||{},thresholds=p?.thresholds||{};
  const labels={WARNING:'Erhöhte Last',CRITICAL:'Kritische Last',METRICS_UNAVAILABLE:'Metriken nicht verfügbar'};
  const visible=['WARNING','CRITICAL','METRICS_UNAVAILABLE'].includes(status);
  panel.hidden=!visible;
@@ -12,8 +12,25 @@ function renderPerformanceMonitoring(p){
  $('performanceError').hidden=!error;
  $('performanceError').textContent=error?'Messfehler: '+error:'';
  const mb=v=>v==null?'—':(Number(v)/1024/1024).toLocaleString('de-DE',{maximumFractionDigits:0})+' MiB';
- const pct=v=>v==null?'—':Number(v).toLocaleString('de-DE',{maximumFractionDigits:1})+'%';
- $('performanceMetrics').innerHTML='<span>RAM verfügbar: <b>'+mb(metrics.memoryAvailableBytes)+'</b> ('+pct(metrics.memoryAvailablePercent)+')</span><span>CPU-Auslastung: <b>'+pct(metrics.cpuUsagePercent)+'</b></span><span>Load Average (1 min): <b>'+(metrics.loadAverage1m==null?'—':Number(metrics.loadAverage1m).toLocaleString('de-DE',{maximumFractionDigits:2}))+'</b></span><span>Memory PSI: <b>'+pct(metrics.memoryPsiSomeAvg10)+'</b></span><span>CPU PSI: <b>'+pct(metrics.cpuPsiSomeAvg10)+'</b></span><span>I/O PSI: <b>'+pct(metrics.ioPsiFullAvg10)+'</b></span>';
+ const pct=v=>v==null?'—':Number(v).toLocaleString('de-DE',{maximumFractionDigits:2})+'%';
+ const critical=new Set(p?.criticalMetrics||[]),warning=new Set(p?.warningMetrics||[]);
+ const row=(key,label,value,limits,detail='')=>{
+  const state=status==='METRICS_UNAVAILABLE'?'Nicht verfügbar':critical.has(key)?'KRITISCH':warning.has(key)?'WARNUNG':'OK';
+  const cls=status==='METRICS_UNAVAILABLE'?'unknown':critical.has(key)?'critical':warning.has(key)?'warning':'normal';
+  return '<article class="load-metric '+cls+'"><div class="load-metric-main"><b>'+label+'</b><strong>'+value+'</strong><span class="load-state">'+state+'</span></div><small>'+limits+'</small>'+(detail?'<small>'+detail+'</small>':'')+'</article>';
+ };
+ const ramLimits='Kritisch bei verfügbar < '+mb(thresholds.memoryAvailableBytesMinimum)+' ODER < '+pct(thresholds.memoryAvailablePercentMinimum)+' · Warnung bei < '+pct(thresholds.memoryAvailablePercentWarning);
+ const cpuUsageLimit='Kritisch ab ≥ '+pct(thresholds.cpuUsagePercentMaximum);
+ const memoryPsiLimits='Kritisch ab ≥ '+pct(thresholds.memoryPsiSomeAvg10Maximum)+' · Warnung ab ≥ '+pct(thresholds.memoryPsiSomeAvg10Warning);
+ const cpuPsiLimits='Kritisch ab ≥ '+pct(thresholds.cpuPsiSomeAvg10Maximum)+' · Warnung ab ≥ '+pct(thresholds.cpuPsiSomeAvg10Warning);
+ const ioPsiLimits='Kritisch ab ≥ '+pct(thresholds.ioPsiFullAvg10Maximum)+' · Warnung ab ≥ '+pct(thresholds.ioPsiFullAvg10Warning);
+ $('performanceMetrics').innerHTML=
+  row('ram','RAM verfügbar',mb(metrics.memoryAvailableBytes)+' ('+pct(metrics.memoryAvailablePercent)+')',ramLimits,'Gesamt: '+mb(metrics.memoryTotalBytes))+
+  row('cpuUsage','CPU-Auslastung',pct(metrics.cpuUsagePercent),cpuUsageLimit)+
+  row('memoryPsi','RAM-Druck (Memory PSI)',pct(metrics.memoryPsiSomeAvg10),memoryPsiLimits,'some · Durchschnitt über 10 Sekunden')+
+  row('cpuPsi','CPU-Druck (CPU PSI)',pct(metrics.cpuPsiSomeAvg10),cpuPsiLimits,'some · Durchschnitt über 10 Sekunden')+
+  row('ioPsi','I/O-Druck (I/O PSI)',pct(metrics.ioPsiFullAvg10),ioPsiLimits,'full · Durchschnitt über 10 Sekunden')+
+  '<article class="load-metric info"><div class="load-metric-main"><b>Load Average (1 min)</b><strong>'+(metrics.loadAverage1m==null?'—':Number(metrics.loadAverage1m).toLocaleString('de-DE',{maximumFractionDigits:2}))+'</strong><span class="load-state">Info</span></div><small>Zusatzwert · kein eigener kritischer Grenzwert</small></article>';
  $('performanceTiming').textContent='Letzte Messung: '+date(p?.lastSampleAt);
 }
 function render(d){const j=d.jobs||{},total=Object.values(j).reduce((a,b)=>a+Number(b||0),0),done=+j.completed||0,active=+j.leased||0,queued=+j.queued||0,dead=+j.dead||0,pct=total?Math.round(done/total*100):0;
