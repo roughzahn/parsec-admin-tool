@@ -351,24 +351,24 @@ function renderSearchLabPlayback(data,autoPlay=false){
   return;
  }
  const playback=result.playback||result,audio=playback.audioItem,queue=playback.queue||result.queue||[];
- $('results').className='results';
  if(data.intent==='PLAY_PLAYLIST'&&!audio&&Array.isArray(result.candidates)&&result.candidates.length){
-  $('results').innerHTML='<div class="search-lab-response">Playlist-Auflösung: '+esc(result.status||'—')+'</div>'+result.candidates.map(candidate=>'<div class="result"><div class="result-info"><b>'+esc(candidate.name||'Unbekannte Playlist')+'</b><small>Match-Score '+Number(candidate.score||0).toFixed(3)+'</small></div></div>').join('');
+  $('results').className='results';
+  $('results').innerHTML='<div class="search-lab-response">Playlist-Auflösung: '+esc(result.status||'Unbekannt')+'</div>'+result.candidates.map(candidate=>'<div class="result"><div class="result-info"><b>'+esc(candidate.name||'Unbekannte Playlist')+'</b><small>Match-Score '+Number(candidate.score||0).toFixed(3)+'</small></div></div>').join('');
   return;
  }
  if(audio){
-  $('results').innerHTML='<div class="search-lab-now-playing"><b>'+esc(audio.title||'Unbekannter Titel')+'</b><small>'+esc(audio.artist||'Künstler unbekannt')+'</small><button type="button" data-audio-url="'+esc(audio.url)+'" data-audio-offset="'+Number(audio.offsetInMilliseconds||0)+'">▶ Abspielen</button></div>'+renderSearchLabQueue(queue,Number(playback.currentIndex||0));
+  setSearchLabStatus('Jetzt läuft: '+(audio.title||'Unbekannter Titel')+' — '+(audio.artist||'Künstler unbekannt'));
   if(autoPlay)startSearchLabAudio(audio.url,true,Number(audio.offsetInMilliseconds||0));
   else if(data.intent==='PAUSE')$('player').pause();
-  else {$('player').pause();$('player').removeAttribute('src');}
+  else if(data.intent==='STOP'){$('player').pause();$('player').removeAttribute('src');}
   return;
  }
- if(data.intent==='PAUSE')$('player').pause();
- if(data.intent==='STOP'){$('player').pause();$('player').removeAttribute('src');}
+ if(data.intent==='PAUSE'){$('player').pause();setSearchLabStatus('Wiedergabe pausiert.');return;}
+ if(data.intent==='STOP'){$('player').pause();$('player').removeAttribute('src');setSearchLabStatus('Wiedergabe gestoppt.');return;}
  if(queue.length){
   const current=queue[Number(playback.currentIndex||0)]||queue[0];
-  $('results').innerHTML='<div class="search-lab-now-playing"><b>'+esc(current.title||'Unbekannter Titel')+'</b><small>'+esc(current.artist||'Künstler unbekannt')+'</small><span>Status: '+esc(playback.state||'—')+'</span></div>'+renderSearchLabQueue(queue,Number(playback.currentIndex||0));
- }else $('results').innerHTML='<div class="search-lab-response">'+esc(result.message||result.status||'Befehl ausgeführt.')+'</div>';
+  setSearchLabStatus('Aktueller Titel: '+(current.title||'Unbekannter Titel')+' — '+(current.artist||'Künstler unbekannt')+' · '+(playback.state||'Wiedergabe'));
+ }else if(result.message||result.status)setSearchLabStatus(result.message||result.status);
 }
 function renderSearchLabSearch(data){
  const search=data.search||{},items=search.results||[];
