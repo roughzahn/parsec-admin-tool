@@ -19,7 +19,7 @@ function renderPerformanceMonitoring(p){
   const cls=status==='METRICS_UNAVAILABLE'?'unknown':critical.has(key)?'critical':warning.has(key)?'warning':'normal';
   return '<article class="load-metric '+cls+'"><div class="load-metric-main"><b>'+label+'</b><strong>'+value+'</strong><span class="load-state">'+state+'</span></div><small>'+limits+'</small>'+(detail?'<small>'+detail+'</small>':'')+'</article>';
  };
- const ramLimits='Kritisch bei verfügbar < '+mb(thresholds.memoryAvailableBytesMinimum)+' ODER < '+pct(thresholds.memoryAvailablePercentMinimum)+' · Warnung bei < '+pct(thresholds.memoryAvailablePercentWarning);
+ const ramLimits='Kritisch unter '+mb(thresholds.memoryAvailableBytesCritical)+' frei · Warnung unter '+mb(thresholds.memoryAvailableBytesWarning)+' frei';
  const cpuUsageLimit='Kritisch ab ≥ '+pct(thresholds.cpuUsagePercentMaximum);
  const memoryPsiLimits='Kritisch ab ≥ '+pct(thresholds.memoryPsiSomeAvg10Maximum)+' · Warnung ab ≥ '+pct(thresholds.memoryPsiSomeAvg10Warning);
  const cpuPsiLimits='Kritisch ab ≥ '+pct(thresholds.cpuPsiSomeAvg10Maximum)+' · Warnung ab ≥ '+pct(thresholds.cpuPsiSomeAvg10Warning);
