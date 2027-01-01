@@ -12,7 +12,7 @@ A standalone, optional Docker service for human-facing operations visibility and
 - Search test form via Gateway and playback via short-lived stream tickets.
 - Dashboard refreshes every four seconds.
 - Worker lifecycle status, including CPU batch cooldown start time and exact next-batch countdown from Gateway-reported timestamps.
-- Read-only: no job mutation, worker shutdown, or reindex controls.
+- No direct job mutation or worker shutdown controls; the dedicated library-scan action refreshes only the file inventory.
 
 ## Architecture and security
 
@@ -71,6 +71,7 @@ The local token is stored in the ignored E2E `.env` file. Do not copy it into so
 - `GET /api/active-streams` - active audio transfers and estimated buffered playback sessions with client IP, track title, and start time; refreshed with the dashboard every four seconds. Completed transfers remain visible for the embedded track duration (plus a short grace period), or ten minutes when duration metadata is unavailable. This is an estimate, not a device-confirmed playback heartbeat.
 - `GET /api/failed-jobs` - all permanently failed analysis jobs and M3U playlist import/scan failures, including the full library-relative path, timestamps, and last error. A fail-fast playlist scan reports its first failing M3U file without submitting or replacing the playlist snapshot; a later successful complete scan clears that scan failure. Opened from the clickable failed-jobs metric.
 - `GET /api/health` - sanitized Gateway readiness and Search health.
+- `POST /api/library/rescan` - queues a full audio-file inventory scan on the Audio Node; updates removed files in the inventory without starting CLAP analysis or importing M3U playlists.
 - `POST /api/search` - Gateway search proxy.
 - `POST /api/tracks/:trackId/stream-ticket` - Gateway short-lived stream ticket.
 - `GET /api/stream/:ticketId` - streamed audio proxy, including byte-range requests.

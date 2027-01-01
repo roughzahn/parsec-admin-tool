@@ -38,7 +38,7 @@ $('tracks').textContent=n(d.inventory?.totalTracks);$('leased').textContent=n(ac
 $('workerCount').textContent=n(d.workers?.length)+' Worker';$('workers').innerHTML=(d.workers||[]).map(w=>{const status=w.status||(w.online?'READY':'OFFLINE'),isCpu=w.workerType==='CPU',cooldown=isCpu&&status==='PAUSED',label={STARTING:'Startet',READY:'Bereit',IDLE:'Leerlauf - Modell entladen',OFFLINE:'Offline',PAUSED:'Cooldown'}[status]||status,activity=cooldown?(w.pauseStartedAt&&w.cooldownUntil?'<div class="worker-cooldown"><span>Pausiert seit '+date(w.pauseStartedAt)+'</span><b class="cooldown-countdown" data-started-at="'+esc(w.pauseStartedAt)+'" data-until="'+esc(w.cooldownUntil)+'"></b></div>':'<div class="worker-cooldown">Cooldown aktiv - Zeitangaben nicht verf\u00fcgbar</div>'):isCpu&&status==='READY'?'<div class="worker-activity">'+(Number(w.activeJobs)>0?'Arbeitet gerade':'Wartet auf Auftr\u00e4ge')+'</div>':'';return '<article class="worker"><div class="worker-top"><b>'+esc(w.workerId)+'</b><span class="type '+(w.workerType==='GPU'?'gpu':'')+'">'+esc(w.workerType)+'</span></div><div class="worker-meta"><span class="worker-status '+String(status).toLowerCase()+'">\u25cf '+esc(label)+'</span> - '+n(w.activeJobs)+' / '+n(w.maxConcurrentJobs)+' Jobs<br>Modell: '+esc(w.modelId)+'<br>Heartbeat: '+date(w.lastSeenAt)+'<br>Capabilities: '+esc((w.capabilities||[]).join(', ')||'-')+'</div>'+activity+(w.workerType==='GPU'?'<div class="worker-actions"><button class="reject" data-worker-action="remove" data-worker-id="'+esc(w.workerId)+'">Freigabe widerrufen</button></div>':'')+'</article>';}).join('')||'Noch keine Worker registriert.';updateCooldownCountdowns();
 const i=d.ingestionOutbox||{},x=d.deletionOutbox||{};$('ingestionPending').textContent=n(i.pending)+' offen';$('ingestionMeta').textContent=n(i.delivered)+' zugestellt · '+n(i.dead)+' endgültige Fehler';$('deletionPending').textContent=n(x.pending)+' offen';$('deletionMeta').textContent=n(x.delivered)+' zugestellt · '+n(x.dead)+' endgültige Fehler';
 const jobs=d.recentJobs||[];$('jobCount').textContent=jobs.length+' zuletzt';$('jobs').innerHTML=jobs.map(x=>'<tr><td title="'+esc(x.path)+'">'+esc(x.path)+'</td><td><span class="state '+String(x.status).toLowerCase()+'">'+esc(x.status)+'</span></td><td>'+esc(x.workerId||'—')+'</td><td>'+n(x.attempt)+' / '+n(x.maxAttempts)+'</td><td>'+date(x.updatedAt)+'</td><td class="error-cell" title="'+esc(x.lastError||'')+'">'+esc(x.lastError||'—')+'</td></tr>').join('')||'<tr><td colspan="6">Noch keine Jobs vorhanden.</td></tr>';
-$('updated').textContent='Aktualisiert '+date(d.generatedAt);const s=d.latestScan;$('scanInfo').textContent=s?'Letzter Scan: '+s.status+' · '+n(s.filesSeen)+' Dateien · '+date(s.completedAt||s.startedAt):'Noch kein Bibliotheks-Scan';renderPlaylistScan(d.playlistScan);}
+$('updated').textContent='Aktualisiert '+date(d.generatedAt);const s=d.latestScan;$('scanInfo').textContent=s?'Letzter Scan: '+s.status+' · '+n(s.filesSeen)+' Dateien · '+date(s.completedAt||s.startedAt):'Noch kein Bibliotheks-Scan';renderPlaylistScan(d.playlistScan);renderLibraryScan(d.libraryScan);}
 function renderPlaylistScan(scan){
  const status=scan?.status||'IDLE',labels={IDLE:'Kein manueller M3U-Scan aktiv',QUEUED:'Wartet auf den Audio-Node',RUNNING:'M3U-Scan läuft',COMPLETED:'M3U-Scan abgeschlossen',FAILED:'M3U-Scan fehlgeschlagen'};
  const panel=$('playlistScanStatus');panel.dataset.status=status;panel.dataset.startedAt=scan?.startedAt||scan?.requestedAt||'';panel.dataset.completedAt=scan?.completedAt||'';
@@ -56,6 +56,40 @@ function updatePlaylistScanElapsed(){
  const finish=Number.isFinite(end)?end:Date.now();$('playlistScanElapsed').textContent=(status==='QUEUED'?'Wartet seit ':status==='RUNNING'?'Läuft seit ':'Dauer: ')+formatDuration((finish-start)/1000);
 }
 setInterval(updatePlaylistScanElapsed,1000);
+function renderLibraryScan(scan){
+ const status=scan?.status||'IDLE',labels={IDLE:'Noch kein manueller Bibliotheksscan gestartet',QUEUED:'Wartet auf den Audio-Node',RUNNING:'Bibliotheksscan l\u00e4uft',COMPLETED:'Bibliotheksscan abgeschlossen',FAILED:'Bibliotheksscan fehlgeschlagen'};
+ const panel=$('libraryScanStatus');panel.dataset.status=status;panel.dataset.startedAt=scan?.startedAt||scan?.requestedAt||'';panel.dataset.completedAt=scan?.completedAt||'';
+ $('libraryScanLabel').textContent='Bibliotheksscan: '+(labels[status]||status);
+ let details='Der Status wird automatisch aktualisiert.';
+ if(status==='QUEUED')details='Angefordert: '+date(scan.requestedAt)+' - Der Auftrag wartet auf Abholung.';
+ if(status==='RUNNING')details='Gestartet: '+date(scan.startedAt)+' - '+n(scan.filesSeen)+' Dateien bisher inventarisiert.';
+ if(status==='COMPLETED')details='Gestartet: '+date(scan.startedAt)+' - Beendet: '+date(scan.completedAt)+' - '+n(scan.filesSeen)+' Dateien vollst\u00e4ndig erfasst.';
+ if(status==='FAILED')details='Gestartet: '+date(scan.startedAt)+' - Fehlgeschlagen: '+date(scan.completedAt)+(scan.error?' - '+scan.error:'');
+ $('libraryScanDetails').textContent=details;
+ $('rescanLibrary').disabled=status==='QUEUED'||status==='RUNNING';
+ $('rescanLibrary').textContent=status==='QUEUED'||status==='RUNNING'?'Bibliotheksscan l\u00e4uft ...':'Bibliotheksscan starten';
+ updateLibraryScanElapsed();
+}
+function updateLibraryScanElapsed(){
+ const panel=$('libraryScanStatus'),status=panel.dataset.status||'IDLE',start=Date.parse(panel.dataset.startedAt||''),end=Date.parse(panel.dataset.completedAt||'');
+ if(!Number.isFinite(start)){$('libraryScanElapsed').textContent='-';return;}
+ const finish=Number.isFinite(end)?end:Date.now();$('libraryScanElapsed').textContent=(status==='QUEUED'?'Wartet seit ':status==='RUNNING'?'L\u00e4uft seit ':'Dauer: ')+formatDuration((finish-start)/1000);
+}
+setInterval(updateLibraryScanElapsed,1000);
+async function rescanLibrary(){
+ const button=$('rescanLibrary');
+ if(!confirm('Den vollst\u00e4ndigen Musikdatei-Bestand jetzt neu einlesen? Entfernte Dateien werden aus dem Inventar entfernt. M3U-Playlists und CLAP-Analyse bleiben unber\u00fchrt.'))return;
+ button.disabled=true;button.textContent='Bibliotheksscan wird gestartet ...';
+ try{
+  const response=await fetch('api/library/rescan',{method:'POST'}),result=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(result.error||'HTTP '+response.status);
+  await refresh();
+ }catch(error){
+  alert('Bibliotheksscan konnte nicht gestartet werden: '+error.message);
+  button.disabled=false;button.textContent='Bibliotheksscan starten';
+ }
+}
+$('rescanLibrary').addEventListener('click',rescanLibrary);
 function selectedFailedJobIds(){
  return [...document.querySelectorAll('.failed-job-checkbox:checked')].map(input=>input.dataset.jobId);
 }
