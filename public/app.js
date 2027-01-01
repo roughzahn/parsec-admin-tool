@@ -34,7 +34,7 @@ function renderPerformanceMonitoring(p){
  $('performanceTiming').textContent='Bewertung: rollierender 10-Minuten-Durchschnitt | Letzte Messung: '+date(p?.lastSampleAt);
 }
 function render(d){const j=d.jobs||{},active=+j.leased||0,queued=+j.queued||0,dead=+j.dead||0;
-$('tracks').textContent=n(d.inventory?.totalTracks);$('leased').textContent=n(active);$('queued').textContent=n(queued);$('dead').textContent=n(dead+(+d.failedPlaylists||0));
+$('tracks').textContent=n(d.inventory?.totalTracks);$('leased').textContent=n(active);$('queued').textContent=n(queued);$('dead').textContent=n(dead);
 $('workerCount').textContent=n(d.workers?.length)+' Worker';$('workers').innerHTML=(d.workers||[]).map(w=>{const status=w.status||(w.online?'READY':'OFFLINE'),isCpu=w.workerType==='CPU',cooldown=isCpu&&status==='PAUSED',label={STARTING:'Startet',READY:'Bereit',IDLE:'Leerlauf - Modell entladen',OFFLINE:'Offline',PAUSED:'Cooldown'}[status]||status,activity=cooldown?(w.pauseStartedAt&&w.cooldownUntil?'<div class="worker-cooldown"><span>Pausiert seit '+date(w.pauseStartedAt)+'</span><b class="cooldown-countdown" data-started-at="'+esc(w.pauseStartedAt)+'" data-until="'+esc(w.cooldownUntil)+'"></b></div>':'<div class="worker-cooldown">Cooldown aktiv - Zeitangaben nicht verf\u00fcgbar</div>'):isCpu&&status==='READY'?'<div class="worker-activity">'+(Number(w.activeJobs)>0?'Arbeitet gerade':'Wartet auf Auftr\u00e4ge')+'</div>':'';return '<article class="worker"><div class="worker-top"><b>'+esc(w.workerId)+'</b><span class="type '+(w.workerType==='GPU'?'gpu':'')+'">'+esc(w.workerType)+'</span></div><div class="worker-meta"><span class="worker-status '+String(status).toLowerCase()+'">\u25cf '+esc(label)+'</span> - '+n(w.activeJobs)+' / '+n(w.maxConcurrentJobs)+' Jobs<br>Modell: '+esc(w.modelId)+'<br>Heartbeat: '+date(w.lastSeenAt)+'<br>Capabilities: '+esc((w.capabilities||[]).join(', ')||'-')+'</div>'+activity+(w.workerType==='GPU'?'<div class="worker-actions"><button class="reject" data-worker-action="remove" data-worker-id="'+esc(w.workerId)+'">Freigabe widerrufen</button></div>':'')+'</article>';}).join('')||'Noch keine Worker registriert.';updateCooldownCountdowns();
 const i=d.ingestionOutbox||{},x=d.deletionOutbox||{};$('ingestionPending').textContent=n(i.pending)+' offen';$('ingestionMeta').textContent=n(i.delivered)+' zugestellt · '+n(i.dead)+' endgültige Fehler';$('deletionPending').textContent=n(x.pending)+' offen';$('deletionMeta').textContent=n(x.delivered)+' zugestellt · '+n(x.dead)+' endgültige Fehler';
 const jobs=d.recentJobs||[];$('jobCount').textContent=jobs.length+' zuletzt';$('jobs').innerHTML=jobs.map(x=>'<tr><td title="'+esc(x.path)+'">'+esc(x.path)+'</td><td><span class="state '+String(x.status).toLowerCase()+'">'+esc(x.status)+'</span></td><td>'+esc(x.workerId||'—')+'</td><td>'+n(x.attempt)+' / '+n(x.maxAttempts)+'</td><td>'+date(x.updatedAt)+'</td><td class="error-cell" title="'+esc(x.lastError||'')+'">'+esc(x.lastError||'—')+'</td></tr>').join('')||'<tr><td colspan="6">Noch keine Jobs vorhanden.</td></tr>';
@@ -76,12 +76,18 @@ async function loadFailedJobs(){
   const data=await response.json().catch(()=>[]);
   if(!response.ok)throw Error(data.error||'HTTP '+response.status);
   const jobs=Array.isArray(data)?data:[];
-  count.textContent=jobs.length+' fehlerhafte Einträge';
-  rows.innerHTML=jobs.map(job=>'<tr><td class="failed-select">'+(job.sourceType==='PLAYLIST'?'—':'<input class="failed-job-checkbox" type="checkbox" data-job-id="'+esc(job.jobId)+'" aria-label="Musikdatei zum Re-Scan markieren">')+'</td><td class="failed-path">'+(job.sourceType==='PLAYLIST'?'M3U · ':'')+esc(job.path)+'</td><td class="failed-error">'+esc(job.lastError||'Keine Fehlerbeschreibung gespeichert')+'</td><td>'+(job.sourceType==='PLAYLIST'?'—':n(job.attempt)+' / '+n(job.maxAttempts))+'</td><td>'+date(job.createdAt)+'</td><td>'+date(job.updatedAt)+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">Aktuell gibt es keine fehlgeschlagenen Musikdateien oder M3U-Playlists.</td></tr>';
+  const audioJobs=jobs.filter(job=>job.sourceType!=='PLAYLIST');
+  const playlistJobs=jobs.filter(job=>job.sourceType==='PLAYLIST');
+  count.textContent=audioJobs.length+' fehlgeschlagene Audiojobs';
+  rows.innerHTML=audioJobs.map(job=>'<tr><td class="failed-select"><input class="failed-job-checkbox" type="checkbox" data-job-id="'+esc(job.jobId)+'" aria-label="Musikdatei zum Re-Scan markieren"></td><td class="failed-path">'+esc(job.path)+'</td><td class="failed-error">'+esc(job.lastError||'Keine Fehlerbeschreibung gespeichert')+'</td><td>'+n(job.attempt)+' / '+n(job.maxAttempts)+'</td><td>'+date(job.createdAt)+'</td><td>'+date(job.updatedAt)+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">Aktuell gibt es keine fehlgeschlagenen Audio-Analysejobs.</td></tr>';
+  $('playlistErrorsCount').textContent=playlistJobs.length+' fehlerhafte Playlists';
+  $('playlistErrorsRows').innerHTML=playlistJobs.map(job=>'<tr><td class="failed-path">'+esc(job.path)+'</td><td class="failed-error">'+esc(job.lastError||'Keine Fehlerbeschreibung gespeichert')+'</td><td>'+date(job.createdAt)+'</td><td>'+date(job.updatedAt)+'</td></tr>').join('')||'<tr><td colspan="4" class="empty">Aktuell gibt es keine fehlerhaften M3U-Playlists.</td></tr>';
   updateRescanButton();
  }catch(error){
   count.textContent='Fehler beim Laden der Details';
   rows.innerHTML='<tr><td colspan="6" class="failed-error">'+esc(error.message)+'</td></tr>';
+  $('playlistErrorsCount').textContent='Fehler beim Laden der M3U-Fehler';
+  $('playlistErrorsRows').innerHTML='<tr><td colspan="4" class="failed-error">'+esc(error.message)+'</td></tr>';
  }
 }
 async function openFailedJobs(){
@@ -335,7 +341,7 @@ $('streamingLinks').addEventListener('click',async event=>{
  catch(e){b.disabled=false;alert('Streaming-Link konnte nicht geändert werden: '+e.message);}
 });
 let refreshTimer;
-function startDashboard(){refresh();if(!refreshTimer)refreshTimer=setInterval(refresh,4000);}
+function startDashboard(){refresh();loadFailedJobs();if(!refreshTimer)refreshTimer=setInterval(refresh,4000);}
 function showLogin(message=''){$('loginOverlay').hidden=false;$('logoutButton').hidden=true;$('loginError').textContent=message;$('adminPassword').focus();}
 async function initAuth(){try{const r=await fetch('api/auth/status',{cache:'no-store'}),s=await r.json();if(s.passwordRequired&&!s.authenticated){showLogin();return;}$('loginOverlay').hidden=true;$('logoutButton').hidden=!s.passwordRequired;startDashboard();}catch(e){showLogin('Anmeldung konnte nicht geprueft werden. Bitte erneut versuchen.');}}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;$('loginError').textContent='';try{const r=await fetch('api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:$('adminPassword').value})}),d=await r.json();if(!r.ok)throw Error(d.error||'Anmeldung fehlgeschlagen');$('adminPassword').value='';$('loginOverlay').hidden=true;$('logoutButton').hidden=false;startDashboard();}catch(err){$('loginError').textContent=err.message;$('adminPassword').select();}finally{b.disabled=false;}});
