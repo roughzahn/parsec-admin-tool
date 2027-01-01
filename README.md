@@ -5,7 +5,7 @@ A standalone, optional Docker service for human-facing operations visibility and
 ## First local vertical slice
 
 - Live library inventory and total bytes.
-- Analysis queue counters: queued, leased, completed, and dead-lettered jobs.
+- Analysis queue counters: queued, leased, and dead-lettered jobs.
 - Worker cards with CPU/GPU type, lifecycle state (`STARTING`, `READY`, `PAUSED`, `OFFLINE`), capabilities, model, capacity, active jobs, and heartbeat status.
 - Latest 20 jobs with path, status, worker, attempts, timestamps, and visible failure reason.
 - Latest library scan and Search ingestion/deletion outbox counters.
