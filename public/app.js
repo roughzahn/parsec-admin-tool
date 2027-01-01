@@ -136,6 +136,9 @@ async function rescanPlaylists(){
  }
 }
 $('rescanPlaylists').addEventListener('click',rescanPlaylists);
+$('openKnownPlaylists').addEventListener('click',()=>$('knownPlaylistsDialog').showModal());
+$('closeKnownPlaylists').addEventListener('click',()=>$('knownPlaylistsDialog').close());
+$('knownPlaylistsDialog').addEventListener('click',event=>{if(event.target===$('knownPlaylistsDialog'))$('knownPlaylistsDialog').close();});
 $('openPlaylistErrors').addEventListener('click',async()=>{ $('playlistErrorsDialog').showModal(); await loadFailedJobs(); });
 $('closePlaylistErrors').addEventListener('click',()=>$('playlistErrorsDialog').close());
 $('playlistErrorsDialog').addEventListener('click',event=>{if(event.target===$('playlistErrorsDialog'))$('playlistErrorsDialog').close();});

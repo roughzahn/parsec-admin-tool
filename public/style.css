@@ -105,16 +105,6 @@
 .alexa-diagnostics-panel .alexa-content{padding:16px 21px 21px}
 .alexa-diagnostics-panel>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:15px}
 
-/* Known playlist inventory */
-.known-playlists-panel{padding:0;overflow:hidden}
-.known-playlists-panel>summary{list-style:none;cursor:pointer;padding:20px 21px;margin:0}
-.known-playlists-panel>summary::-webkit-details-marker{display:none}
-.known-playlists-panel>summary::after{content:"+";color:var(--accent);font-size:22px;line-height:1;flex-shrink:0}
-.known-playlists-panel[open]>summary::after{content:"−"}
-.known-playlists-panel[open]>summary{border-bottom:1px solid var(--line)}
-.known-playlists-panel .table-wrap{padding:0 21px 21px}
-.known-playlists-panel>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:15px}
-.known-playlists-table{min-width:560px}
 
 .playlist-scan-status{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(11,19,35,.72)}
 .playlist-scan-status>div{display:grid;gap:3px;min-width:0}
@@ -162,4 +152,4 @@
 @media(max-width:700px){.health-services{grid-template-columns:1fr}.health-toolbar{justify-items:start}}
 
 
-.playlist-scan-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}.playlist-error-dialog{width:min(1100px,calc(100vw - 32px))}.playlist-error-dialog .panel-head{align-items:flex-start}.playlist-error-dialog .panel-head>div{min-width:0}@media(max-width:650px){.playlist-scan-actions{width:100%;flex-direction:column;align-items:stretch}.playlist-scan-actions button{width:100%}.playlist-error-dialog .panel-head{flex-direction:column}.playlist-error-dialog .dialog-close{align-self:flex-end}}
+.playlist-scan-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}.playlist-error-dialog,.known-playlists-dialog{width:min(1100px,calc(100vw - 32px))}.playlist-error-dialog .panel-head,.known-playlists-dialog .panel-head{align-items:flex-start}.playlist-error-dialog .panel-head>div,.known-playlists-dialog .panel-head>div{min-width:0}@media(max-width:650px){.playlist-scan-actions{width:100%;flex-direction:column;align-items:stretch}.playlist-scan-actions button{width:100%}.playlist-error-dialog .panel-head,.known-playlists-dialog .panel-head{flex-direction:column}.playlist-error-dialog .dialog-close,.known-playlists-dialog .dialog-close{align-self:flex-end}}
