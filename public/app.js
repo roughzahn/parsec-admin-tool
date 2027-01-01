@@ -136,6 +136,9 @@ async function rescanPlaylists(){
  }
 }
 $('rescanPlaylists').addEventListener('click',rescanPlaylists);
+$('openPlaylistErrors').addEventListener('click',async()=>{ $('playlistErrorsDialog').showModal(); await loadFailedJobs(); });
+$('closePlaylistErrors').addEventListener('click',()=>$('playlistErrorsDialog').close());
+$('playlistErrorsDialog').addEventListener('click',event=>{if(event.target===$('playlistErrorsDialog'))$('playlistErrorsDialog').close();});
 $('failedJobsButton').addEventListener('click',openFailedJobs);
 $('closeFailedJobs').addEventListener('click',()=>$('failedJobsDialog').close());
 $('rescanFailedJobs').addEventListener('click',rescanSelectedFailedJobs);
