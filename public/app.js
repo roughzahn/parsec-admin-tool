@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),n=v=>Number(v||0).toLocaleString('de-DE'),date=v=>v?new Date(v).toLocaleString('de-DE'):'—',esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderPerformanceMonitoring(p){
- const panel=$('performancePanel'),status=p?.status||'METRICS_UNAVAILABLE',metrics=p?.metrics||{},thresholds=p?.thresholds||{};
+ const panel=$('performancePanel'),status=p?.status||'METRICS_UNAVAILABLE',metrics=p?.metrics||{},evaluated=p?.evaluationMetrics||metrics,thresholds=p?.thresholds||{};
  const labels={WARNING:'Erhöhte Last',CRITICAL:'Kritische Last',METRICS_UNAVAILABLE:'Metriken nicht verfügbar'};
  const visible=['WARNING','CRITICAL','METRICS_UNAVAILABLE'].includes(status);
  panel.hidden=!visible;
@@ -25,13 +25,13 @@ function renderPerformanceMonitoring(p){
  const cpuPsiLimits='Kritisch ab ≥ '+pct(thresholds.cpuPsiSomeAvg10Maximum)+' · Warnung ab ≥ '+pct(thresholds.cpuPsiSomeAvg10Warning);
  const ioPsiLimits='Kritisch ab ≥ '+pct(thresholds.ioPsiFullAvg10Maximum)+' · Warnung ab ≥ '+pct(thresholds.ioPsiFullAvg10Warning);
  $('performanceMetrics').innerHTML=
-  row('ram','RAM verfügbar',mb(metrics.memoryAvailableBytes)+' ('+pct(metrics.memoryAvailablePercent)+')',ramLimits,'Gesamt: '+mb(metrics.memoryTotalBytes))+
-  row('cpuUsage','CPU-Auslastung',pct(metrics.cpuUsagePercent),cpuUsageLimit)+
-  row('memoryPsi','RAM-Druck (Memory PSI)',pct(metrics.memoryPsiSomeAvg10),memoryPsiLimits,'some · Durchschnitt über 10 Sekunden')+
-  row('cpuPsi','CPU-Druck (CPU PSI)',pct(metrics.cpuPsiSomeAvg10),cpuPsiLimits,'some · Durchschnitt über 10 Sekunden')+
-  row('ioPsi','I/O-Druck (I/O PSI)',pct(metrics.ioPsiFullAvg10),ioPsiLimits,'full · Durchschnitt über 10 Sekunden')+
+  row('ram','RAM verfügbar',mb(evaluated.memoryAvailableBytes)+' ('+pct(100*Number(evaluated.memoryAvailableBytes||0)/Number(metrics.memoryTotalBytes||1))+')',ramLimits,'Gesamt: '+mb(metrics.memoryTotalBytes))+
+  row('cpuUsage','CPU-Auslastung',pct(evaluated.cpuUsagePercent),cpuUsageLimit)+
+  row('memoryPsi','RAM-Druck (Memory PSI)',pct(evaluated.memoryPsiSomeAvg10),memoryPsiLimits,'some · 10-Sekunden-PSI-Wert, über 10 Minuten gemittelt')+
+  row('cpuPsi','CPU-Druck (CPU PSI)',pct(evaluated.cpuPsiSomeAvg10),cpuPsiLimits,'some · 10-Sekunden-PSI-Wert, über 10 Minuten gemittelt')+
+  row('ioPsi','I/O-Druck (I/O PSI)',pct(evaluated.ioPsiFullAvg10),ioPsiLimits,'full · 10-Sekunden-PSI-Wert, über 10 Minuten gemittelt')+
   '<article class="load-metric info"><div class="load-metric-main"><b>Load Average (1 min)</b><strong>'+(metrics.loadAverage1m==null?'—':Number(metrics.loadAverage1m).toLocaleString('de-DE',{maximumFractionDigits:2}))+'</strong><span class="load-state">Info</span></div><small>Zusatzwert · kein eigener kritischer Grenzwert</small></article>';
- $('performanceTiming').textContent='Letzte Messung: '+date(p?.lastSampleAt);
+ $('performanceTiming').textContent='Bewertung: rollierender 10-Minuten-Durchschnitt | Letzte Messung: '+date(p?.lastSampleAt);
 }
 function render(d){const j=d.jobs||{},active=+j.leased||0,queued=+j.queued||0,dead=+j.dead||0;
 $('tracks').textContent=n(d.inventory?.totalTracks);$('leased').textContent=n(active);$('queued').textContent=n(queued);$('dead').textContent=n(dead+(+d.failedPlaylists||0));
